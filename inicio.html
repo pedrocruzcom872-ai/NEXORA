@@ -1641,6 +1641,74 @@ window.irInicio = function() {
   });
 };
 
+// CREAR PUBLICACIÓN: ABRIR Y CERRAR
+
+window.abrirCrear = function() {
+  document.getElementById("crearPanel").style.display = "block";
+};
+
+window.cerrarCrear = function() {
+  document.getElementById("crearPanel").style.display = "none";
+
+  const vista = document.getElementById("vistaPreviaNexora");
+  vista.pause();
+};
+
+// SELECCIONAR Y PREVISUALIZAR VIDEO
+
+const selectorVideoNexora = document.getElementById("selectorVideoNexora");
+const vistaPreviaNexora = document.getElementById("vistaPreviaNexora");
+const estadoSubidaNexora = document.getElementById("estadoSubidaNexora");
+
+selectorVideoNexora.addEventListener("change", () => {
+  const archivo = selectorVideoNexora.files[0];
+
+  vistaPreviaNexora.pause();
+  vistaPreviaNexora.removeAttribute("src");
+  vistaPreviaNexora.style.display = "none";
+  estadoSubidaNexora.textContent = "";
+
+  if (!archivo) return;
+
+  if (!archivo.type.startsWith("video/")) {
+    estadoSubidaNexora.textContent = "Selecciona un archivo de video.";
+    selectorVideoNexora.value = "";
+    return;
+  }
+
+  if (archivo.size > 100 * 1024 * 1024) {
+    estadoSubidaNexora.textContent = "El video no puede superar los 100 MB.";
+    selectorVideoNexora.value = "";
+    return;
+  }
+
+  const urlVideo = URL.createObjectURL(archivo);
+  vistaPreviaNexora.src = urlVideo;
+
+  vistaPreviaNexora.onloadedmetadata = () => {
+    if (vistaPreviaNexora.duration > 60) {
+      estadoSubidaNexora.textContent = "El video debe durar máximo 60 segundos.";
+      vistaPreviaNexora.pause();
+      vistaPreviaNexora.removeAttribute("src");
+      vistaPreviaNexora.load();
+      vistaPreviaNexora.style.display = "none";
+      URL.revokeObjectURL(urlVideo);
+      selectorVideoNexora.value = "";
+      return;
+    }
+
+    vistaPreviaNexora.style.display = "block";
+    estadoSubidaNexora.textContent = "Video seleccionado correctamente.";
+  };
+
+  vistaPreviaNexora.onerror = () => {
+    estadoSubidaNexora.textContent = "No se pudo abrir este video.";
+    vistaPreviaNexora.style.display = "none";
+    selectorVideoNexora.value = "";
+    URL.revokeObjectURL(urlVideo);
+  };
+});
+
 window.proximamente = function() {
   alert("Esta función estará disponible próximamente en NEXORA.");
 };
