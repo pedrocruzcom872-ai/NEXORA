@@ -263,8 +263,9 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   <button id="botonCambiarFoto" class="boton-perfil" onclick="document.getElementById('selectorFotoPerfil').click()">📷 Cambiar foto</button>
   <input type="file" id="selectorFotoPerfil" accept="image/*" style="display:none">
 
-  <h2 id="nombrePerfil">@usuario</h2>
-  <p id="biografiaPerfil"></p>
+  <h2 id="nombreRealPerfil">Pedro Cruz Santiz</h2>
+<p id="nombrePerfil">@usuario</p>
+<p id="biografiaPerfil"></p>
 
   <div class="estadisticas-perfil">
     <button class="estadistica" onclick="mostrarRelaciones('seguidores')">
@@ -279,8 +280,12 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   <button id="botonEditarPerfil" class="boton-perfil">✏️ Editar perfil</button>
 
   <div id="formularioEditarPerfil" style="display:none">
+    <input id="nuevoNombreReal" type="text" placeholder="Nombre" maxlength="40">
+
     <input id="nuevoNombreUsuario" type="text" placeholder="Nombre de usuario" maxlength="20">
+
     <textarea id="nuevaBiografia" placeholder="Escribe tu biografía" maxlength="150"></textarea>
+
     <button id="guardarPerfil">Guardar cambios</button>
     <button id="cancelarEdicion">Cancelar</button>
   </div>
@@ -499,8 +504,12 @@ async function cargarPerfil(user) {
 
     if (snap.exists()) {
       const datos = snap.data();
-      document.getElementById("nombrePerfil").textContent =
-        "@" + (datos.nombreUsuario || "usuario");
+
+document.getElementById("nombreRealPerfil").textContent =
+  datos.nombreReal || "Pedro Cruz Santiz";
+
+document.getElementById("nombrePerfil").textContent =
+  "@" + (datos.nombreUsuario || "usuario");
       document.getElementById("biografiaPerfil").textContent =
         datos.biografia || "";
     }
@@ -533,14 +542,20 @@ async function cargarFotoPerfilNexora(usuario) {
 const botonEditarPerfil = document.getElementById("botonEditarPerfil");
 const formularioEditarPerfil = document.getElementById("formularioEditarPerfil");
 const nuevoNombreUsuario = document.getElementById("nuevoNombreUsuario");
+const nuevoNombreReal = document.getElementById("nuevoNombreReal");
 const nuevaBiografia = document.getElementById("nuevaBiografia");
 const guardarPerfil = document.getElementById("guardarPerfil");
 
 botonEditarPerfil.addEventListener("click", () => {
+  nuevoNombreReal.value =
+    document.getElementById("nombreRealPerfil").textContent;
+
   nuevoNombreUsuario.value =
     document.getElementById("nombrePerfil").textContent.replace(/^@/, "");
+
   nuevaBiografia.value =
     document.getElementById("biografiaPerfil").textContent;
+
   formularioEditarPerfil.style.display = "block";
 });
 
@@ -551,24 +566,32 @@ document.getElementById("cancelarEdicion").addEventListener("click", () => {
 guardarPerfil.addEventListener("click", async () => {
   if (!usuarioActual) return;
 
-  const nombre = nuevoNombreUsuario.value.trim().replace(/^@/, "");
-  const bio = nuevaBiografia.value.trim();
+  const nombreReal = nuevoNombreReal.value.trim();
+const nombre = nuevoNombreUsuario.value.trim().replace(/^@/, "");
+const bio = nuevaBiografia.value.trim();
 
   if (!nombre) {
     alert("Escribe un nombre de usuario.");
     return;
   }
 
+  if (!nombreReal) {
+  alert("Escribe tu nombre.");
+  return;
+  }
+
   guardarPerfil.disabled = true;
 
   try {
     await setDoc(doc(db, "usuarios", usuarioActual.uid), {
-      nombreUsuario: nombre,
-      biografia: bio
-    }, {merge: true});
+  nombreReal: nombreReal,
+  nombreUsuario: nombre,
+  biografia: bio
+}, {merge: true});
 
-    document.getElementById("nombrePerfil").textContent = "@" + nombre;
-    document.getElementById("biografiaPerfil").textContent = bio;
+    document.getElementById("nombreRealPerfil").textContent = nombreReal;
+document.getElementById("nombrePerfil").textContent = "@" + nombre;
+document.getElementById("biografiaPerfil").textContent = bio;
     formularioEditarPerfil.style.display = "none";
     alert("¡Perfil actualizado!");
   } catch (error) {
