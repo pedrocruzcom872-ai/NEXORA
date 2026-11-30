@@ -1710,6 +1710,107 @@ selectorVideoNexora.addEventListener("change", () => {
   };
 });
 
+// =====================================
+// PUBLICAR VIDEO EN NEXORA
+// =====================================
+
+window.publicarVideoNexora = async function() {
+
+  const archivo = selectorVideoNexora.files[0];
+  const descripcion = document.getElementById("descripcionVideoNexora").value.trim();
+  const boton = document.getElementById("publicarVideoNexora");
+
+  if (!usuarioActual) {
+    estadoSubidaNexora.textContent = "Debes iniciar sesión.";
+    return;
+  }
+
+  if (!archivo) {
+    estadoSubidaNexora.textContent = "Selecciona un video primero.";
+    return;
+  }
+
+  if (archivo.size > 100 * 1024 * 1024) {
+    estadoSubidaNexora.textContent = "El video supera los 100 MB.";
+    return;
+  }
+
+  if (vistaPreviaNexora.duration > 60) {
+    estadoSubidaNexora.textContent = "El video supera los 60 segundos.";
+    return;
+  }
+
+  boton.disabled = true;
+  estadoSubidaNexora.textContent = "Subiendo video a NEXORA...";
+
+  try {
+
+    // SUBIR VIDEO A CLOUDINARY
+
+    const datosVideo = new FormData();
+
+    datosVideo.append("file", archivo);
+    datosVideo.append("upload_preset", "nexora_videos");
+
+    const respuestaCloudinary = await fetch(
+      "https://api.cloudinary.com/v1_1/i7ca57tz/video/upload",
+      {
+        method: "POST",
+        body: datosVideo
+      }
+    );
+
+    const resultadoCloudinary = await respuestaCloudinary.json();
+
+    if (!respuestaCloudinary.ok) {
+      throw new Error(
+        resultadoCloudinary.error?.message || "Error al subir el video."
+      );
+    }
+
+    const urlVideo = resultadoCloudinary.secure_url;
+
+    // GUARDAR PUBLICACIÓN EN FIREBASE
+
+    estadoSubidaNexora.textContent = "Guardando publicación...";
+
+    await addDoc(collection(db, "publicaciones"), {
+      uid: usuarioActual.uid,
+      videoUrl: urlVideo,
+      descripcion: descripcion,
+      createdAt: serverTimestamp(),
+      tipo: "video"
+    });
+
+    // CONFIRMAR PUBLICACIÓN
+
+    estadoSubidaNexora.textContent = "¡Video publicado correctamente! 🔥";
+
+    // LIMPIAR FORMULARIO
+
+    selectorVideoNexora.value = "";
+    document.getElementById("descripcionVideoNexora").value = "";
+
+    vistaPreviaNexora.pause();
+    vistaPreviaNexora.removeAttribute("src");
+    vistaPreviaNexora.load();
+    vistaPreviaNexora.style.display = "none";
+
+  } catch (error) {
+
+    console.error("Error publicando video:", error);
+
+    estadoSubidaNexora.textContent =
+      "Error al publicar. Intenta nuevamente.";
+
+  } finally {
+
+    boton.disabled = false;
+
+  }
+
+};
+
 window.proximamente = function() {
   alert("Esta función estará disponible próximamente en NEXORA.");
 };
