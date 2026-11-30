@@ -1798,12 +1798,12 @@ window.publicarVideoNexora = async function() {
 
   } catch (error) {
 
-    console.error("Error publicando video:", error);
+  console.error("Error publicando video:", error);
 
-    estadoSubidaNexora.textContent =
-      "Error al publicar. Intenta nuevamente.";
+  estadoSubidaNexora.textContent =
+    "Error: " + error.message;
 
-  } finally {
+} finally {
 
     boton.disabled = false;
 
