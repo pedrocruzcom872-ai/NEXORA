@@ -141,6 +141,7 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 </header>
 
 <main class="feed">
+  <div id="publicacionesDinamicas" style="display:contents"></div>
   <section class="post">
     <video class="video-real" autoplay muted playsinline loop>
       <source src="20261002_153916_001.mp4" type="video/mp4">
@@ -787,8 +788,9 @@ window.abrirComentarios = function(postId) {
     lista.innerHTML = "";
 
     const boton = [...document.querySelectorAll(".comment-btn")].find(b =>
-      b.getAttribute("onclick") === "abrirComentarios('" + postId + "')"
-    );
+  b.dataset.postId === postId ||
+  b.getAttribute("onclick") === "abrirComentarios('" + postId + "')"
+);
 
     if (boton) {
       boton.querySelector("small").textContent = snapshot.size;
@@ -1562,43 +1564,195 @@ document.getElementById("logoutBtn")
   }
 });
 
+
 // =====================================
 // CONTADORES Y ESTADO DE LIKES
 // =====================================
 
-botones.forEach(button => {
-  const postId = button.dataset.postId;
+let escuchadoresLikesEstaticos = [];
 
-  const referencia = collection(
-    db,
-    "publicaciones",
-    postId,
-    "likes"
-  );
+function escucharLikesEstaticos() {
 
-  onSnapshot(referencia, resultado => {
-    const contador = button.querySelector("small");
+  // DETENER ESCUCHADORES ANTERIORES
+  escuchadoresLikesEstaticos.forEach(detener => detener());
+  escuchadoresLikesEstaticos = [];
 
-    if (contador) {
-      contador.textContent = resultado.size;
-    }
+  botones.forEach(button => {
 
-    if (usuarioActual) {
-      const miLike = resultado.docs.some(
-        documento => documento.id === usuarioActual.uid
-      );
+    const postId = button.dataset.postId;
+
+    const referencia = collection(
+      db,
+      "publicaciones",
+      postId,
+      "likes"
+    );
+
+    const detener = onSnapshot(referencia, resultado => {
+
+      const contador = button.querySelector("small");
+
+      const miLike = usuarioActual
+        ? resultado.docs.some(
+            documento => documento.id === usuarioActual.uid
+          )
+        : false;
 
       button.dataset.liked = miLike ? "true" : "false";
+
       button.innerHTML = (miLike ? "♥ " : "♡ ") +
         "<small>" + resultado.size + "</small>";
 
       button.disabled = false;
-    }
-  }, error => {
-    console.error("Error al actualizar likes:", error);
-    button.disabled = false;
+
+    }, error => {
+
+      console.error("Error al actualizar likes:", error);
+      button.disabled = false;
+
+    });
+
+    escuchadoresLikesEstaticos.push(detener);
+
   });
-});
+
+}
+
+// INICIAR ESCUCHADORES
+escucharLikesEstaticos();
+
+
+// =====================================
+// ESCUCHAR PUBLICACIONES DE NEXORA
+// =====================================
+
+let detenerFeedPublicaciones = null;
+let escuchadoresLikesDinamicos = [];
+
+
+function escucharPublicaciones() {
+  if (detenerFeedPublicaciones) {
+    detenerFeedPublicaciones();
+  }
+
+  escuchadoresLikesDinamicos.forEach(detener => detener());
+  escuchadoresLikesDinamicos = [];
+
+  const contenedor = document.getElementById("publicacionesDinamicas");
+  if (!contenedor) {
+    console.error("No se encontró publicacionesDinamicas");
+    return;
+  }
+
+  const consultaPublicaciones = query(
+    collection(db, "publicaciones"),
+    orderBy("createdAt", "desc")
+  );
+
+  detenerFeedPublicaciones = onSnapshot(
+    consultaPublicaciones,
+    snapshot => {
+
+  // DETENER ESCUCHADORES ANTERIORES
+  escuchadoresLikesDinamicos.forEach(detener => detener());
+  escuchadoresLikesDinamicos = [];
+
+  contenedor.innerHTML = "";
+
+  snapshot.forEach(publicacion => {
+        const datos = publicacion.data();
+        const postId = publicacion.id;
+
+        if (!datos.videoUrl || !datos.uid) return;
+
+        const post = document.createElement("section");
+        post.className = "post";
+
+        const video = document.createElement("video");
+        video.className = "video-real";
+        video.src = datos.videoUrl;
+        video.autoplay = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.loop = true;
+        video.addEventListener("click", () => {
+          if (video.paused) video.play();
+          else video.pause();
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const likeBtn = document.createElement("button");
+        likeBtn.className = "like-btn";
+        likeBtn.dataset.postId = postId;
+        likeBtn.innerHTML = '♡ <small>0</small>';
+        likeBtn.onclick = () => window.darLike(likeBtn);
+
+        const commentBtn = document.createElement("button");
+commentBtn.className = "comment-btn";
+commentBtn.dataset.postId = postId;
+commentBtn.innerHTML = '💬 <small>0</small>';
+commentBtn.onclick = () => window.abrirComentarios(postId);
+
+        const shareBtn = document.createElement("button");
+        shareBtn.className = "share-btn";
+        shareBtn.innerHTML = '↗ <small>Compartir</small>';
+        shareBtn.onclick = () =>
+          window.compartirPublicacion(
+            postId,
+            datos.descripcion || "Video de NEXORA"
+          );
+
+        actions.append(likeBtn, commentBtn, shareBtn);
+
+        const info = document.createElement("div");
+        info.className = "info";
+
+        const nombre = document.createElement("strong");
+        nombre.textContent = "@usuario";
+
+        const descripcion = document.createElement("p");
+        descripcion.textContent = datos.descripcion || "";
+
+        info.append(nombre, descripcion);
+        post.append(video, actions, info);
+        contenedor.appendChild(post);
+
+        observer.observe(video);
+
+        getDoc(doc(db, "usuarios", datos.uid))
+          .then(perfil => {
+            if (perfil.exists()) {
+              nombre.textContent =
+                "@" + (perfil.data().nombreUsuario || "usuario");
+            }
+          })
+          .catch(error => console.error(error));
+
+        const detenerLike = onSnapshot(
+          collection(db, "publicaciones", postId, "likes"),
+          resultado => {
+            const miLike = usuarioActual &&
+              resultado.docs.some(like => like.id === usuarioActual.uid);
+
+            likeBtn.dataset.liked = miLike ? "true" : "false";
+            likeBtn.innerHTML =
+              (miLike ? "♥ " : "♡ ") +
+              "<small>" + resultado.size + "</small>";
+          },
+          error => console.error("Error en likes:", error)
+        );
+
+        escuchadoresLikesDinamicos.push(detenerLike);
+      });
+
+      console.log("Feed actualizado:", snapshot.size);
+    },
+    error => console.error("Error escuchando publicaciones:", error)
+  );
+}
+
 
 // =====================================
 // INICIO DE SESIÓN
@@ -1613,6 +1767,7 @@ onAuthStateChanged(auth, async user => {
   }
 
   usuarioActual = user;
+  escucharLikesEstaticos();
   uidPerfilRelaciones = user.uid;
 
   document.getElementById("correoUsuario").textContent =
@@ -1623,6 +1778,7 @@ onAuthStateChanged(auth, async user => {
   await cargarContadores(user.uid);
 
   escucharNotificaciones(user.uid);
+    escucharPublicaciones();
 });
 
 // =====================================
