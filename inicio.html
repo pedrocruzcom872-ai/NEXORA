@@ -1684,6 +1684,7 @@ selectorVideoNexora.addEventListener("change", () => {
 
   const urlVideo = URL.createObjectURL(archivo);
   vistaPreviaNexora.src = urlVideo;
+  vistaPreviaNexora.load();
 
   vistaPreviaNexora.onloadedmetadata = () => {
     if (vistaPreviaNexora.duration > 60) {
