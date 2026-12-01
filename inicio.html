@@ -2100,9 +2100,11 @@ window.publicarVideoNexora = async function() {
   }
 
   boton.disabled = true;
-  estadoSubidaNexora.textContent = "Subiendo video a NEXORA...";
+estadoSubidaNexora.textContent = "Subiendo video a NEXORA...";
 
-  try {
+let etapaSubida = "Preparando video";
+
+try {
 
     // SUBIR VIDEO A CLOUDINARY
 
@@ -2110,6 +2112,8 @@ window.publicarVideoNexora = async function() {
 
     datosVideo.append("file", archivo);
     datosVideo.append("upload_preset", "nexora_videos");
+    
+    etapaSubida = "Subiendo video a Cloudinary";
 
     const respuestaCloudinary = await fetch(
       "https://api.cloudinary.com/v1_1/i7ca57tz/video/upload",
@@ -2143,6 +2147,8 @@ if (archivoPortadaNexora) {
 
   datosPortada.append("file", archivoPortadaNexora);
   datosPortada.append("upload_preset", "nexora_videos");
+
+  etapaSubida = "Subiendo portada a Cloudinary";
 
   const respuestaPortada = await fetch(
     "https://api.cloudinary.com/v1_1/i7ca57tz/image/upload",
@@ -2204,7 +2210,7 @@ vistaPreviaPortadaNexora.style.display = "none";
   console.error("Error publicando video:", error);
 
   estadoSubidaNexora.textContent =
-    "Error: " + error.message;
+  "Error en: " + etapaSubida + " | " + error.message;
 
 } finally {
 
