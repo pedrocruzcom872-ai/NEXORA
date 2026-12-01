@@ -254,6 +254,31 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
     style="display:none;width:100%;max-height:45vh;margin-top:18px;background:#000;border-radius:12px"
   ></video>
 
+  <!-- PORTADA PERSONALIZADA -->
+<div style="margin-top:20px">
+
+  <p style="color:#00e5ff;margin-bottom:10px;font-weight:bold">
+    🖼️ Portada del video
+  </p>
+
+  <p style="color:#aaa;font-size:13px;margin-bottom:10px">
+    Selecciona una imagen de tu teléfono.
+  </p>
+
+  <input
+    id="selectorPortadaNexora"
+    type="file"
+    accept="image/*"
+    style="width:100%;padding:12px;background:#191919;color:white;border:1px solid #333;border-radius:10px"
+  >
+
+  <img
+    id="vistaPreviaPortadaNexora"
+    style="display:none;width:130px;height:180px;object-fit:cover;margin-top:12px;border-radius:10px;border:2px solid #00e5ff"
+  >
+
+</div>
+
   <textarea
     id="descripcionVideoNexora"
     maxlength="200"
@@ -2007,6 +2032,43 @@ selectorVideoNexora.addEventListener("change", () => {
   };
 });
 
+  // =====================================
+// SELECCIONAR Y PREVISUALIZAR PORTADA
+// =====================================
+
+const selectorPortadaNexora =
+  document.getElementById("selectorPortadaNexora");
+
+const vistaPreviaPortadaNexora =
+  document.getElementById("vistaPreviaPortadaNexora");
+
+let archivoPortadaNexora = null;
+
+selectorPortadaNexora.addEventListener("change", () => {
+  const archivo = selectorPortadaNexora.files[0];
+
+  if (!archivo) return;
+
+  if (!archivo.type.startsWith("image/")) {
+    alert("Selecciona una imagen válida.");
+    selectorPortadaNexora.value = "";
+    return;
+  }
+
+  if (archivo.size > 10 * 1024 * 1024) {
+    alert("La portada no puede superar los 10 MB.");
+    selectorPortadaNexora.value = "";
+    return;
+  }
+
+  archivoPortadaNexora = archivo;
+
+  const urlImagen = URL.createObjectURL(archivo);
+
+  vistaPreviaPortadaNexora.src = urlImagen;
+  vistaPreviaPortadaNexora.style.display = "block";
+});
+
 // =====================================
 // PUBLICAR VIDEO EN NEXORA
 // =====================================
@@ -2067,17 +2129,54 @@ window.publicarVideoNexora = async function() {
 
     const urlVideo = resultadoCloudinary.secure_url;
 
-    // GUARDAR PUBLICACIÓN EN FIREBASE
+    // =====================================
+// SUBIR PORTADA A CLOUDINARY
+// =====================================
 
-    estadoSubidaNexora.textContent = "Guardando publicación...";
+let urlPortada = "";
 
-    await addDoc(collection(db, "publicaciones"), {
-      uid: usuarioActual.uid,
-      videoUrl: urlVideo,
-      descripcion: descripcion,
-      createdAt: serverTimestamp(),
-      tipo: "video"
-    });
+if (archivoPortadaNexora) {
+
+  estadoSubidaNexora.textContent = "Subiendo portada...";
+
+  const datosPortada = new FormData();
+
+  datosPortada.append("file", archivoPortadaNexora);
+  datosPortada.append("upload_preset", "nexora_videos");
+
+  const respuestaPortada = await fetch(
+    "https://api.cloudinary.com/v1_1/i7ca57tz/image/upload",
+    {
+      method: "POST",
+      body: datosPortada
+    }
+  );
+
+  const resultadoPortada = await respuestaPortada.json();
+
+  if (!respuestaPortada.ok) {
+    throw new Error(
+      resultadoPortada.error?.message || "Error al subir la portada."
+    );
+  }
+
+  urlPortada = resultadoPortada.secure_url;
+}
+
+// =====================================
+// GUARDAR PUBLICACIÓN EN FIREBASE
+// =====================================
+
+estadoSubidaNexora.textContent = "Guardando publicación...";
+
+await addDoc(collection(db, "publicaciones"), {
+  uid: usuarioActual.uid,
+  videoUrl: urlVideo,
+  portadaUrl: urlPortada,
+  descripcion: descripcion,
+  createdAt: serverTimestamp(),
+  tipo: "video"
+});
 
     // CONFIRMAR PUBLICACIÓN
 
@@ -2087,6 +2186,13 @@ window.publicarVideoNexora = async function() {
 
     selectorVideoNexora.value = "";
     document.getElementById("descripcionVideoNexora").value = "";
+
+    // LIMPIAR PORTADA
+selectorPortadaNexora.value = "";
+archivoPortadaNexora = null;
+
+vistaPreviaPortadaNexora.removeAttribute("src");
+vistaPreviaPortadaNexora.style.display = "none";
 
     vistaPreviaNexora.pause();
     vistaPreviaNexora.removeAttribute("src");
