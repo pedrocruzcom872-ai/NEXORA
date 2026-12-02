@@ -311,6 +311,71 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   </div>
 </div>
 
+<!-- REPRODUCTOR DE VIDEOS DEL PERFIL -->
+<section id="reproductorPerfil" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:200;
+  background:#000;
+  color:white;
+">
+
+  <button
+    onclick="cerrarReproductorPerfil()"
+    style="
+      position:absolute;
+      top:20px;
+      left:15px;
+      z-index:5;
+      background:#181818;
+      border:0;
+      color:white;
+      font-size:30px;
+      width:42px;
+      height:42px;
+      border-radius:50%;
+    "
+  >×</button>
+
+  <video
+    id="videoReproductorPerfil"
+    playsinline
+    controls
+    style="
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      background:#000;
+    "
+  ></video>
+
+  <div
+    id="accionesReproductorPerfil"
+    style="
+      position:absolute;
+      right:15px;
+      bottom:100px;
+      display:flex;
+      flex-direction:column;
+      gap:22px;
+      z-index:4;
+    "
+  ></div>
+
+  <div
+    id="infoReproductorPerfil"
+    style="
+      position:absolute;
+      left:15px;
+      bottom:30px;
+      z-index:4;
+      max-width:75%;
+    "
+  ></div>
+
+</section>
+
 <!-- COMENTARIOS -->
 <div id="panelComentarios" class="panel-comentarios">
   <div class="comentarios-header">
@@ -656,6 +721,7 @@ document.getElementById("nombrePerfil").textContent =
 // CARGAR VIDEOS DEL PERFIL
 // =====================================
 
+
 async function cargarVideosPerfil(uid) {
   const contenedor = document.getElementById("videosPerfil");
 
@@ -687,22 +753,29 @@ async function cargarVideosPerfil(uid) {
       const tarjeta = document.createElement("div");
       tarjeta.className = "video-perfil-item";
 
-      const video = document.createElement("video");
-      video.src = datos.videoUrl;
-      video.muted = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.loop = true;
+      if (datos.portadaUrl) {
+        const portada = document.createElement("img");
+        portada.src = datos.portadaUrl;
+        portada.alt = "Portada del video";
+        portada.style.width = "100%";
+        portada.style.height = "100%";
+        portada.style.objectFit = "cover";
 
-      video.addEventListener("click", () => {
-        if (video.paused) {
-          video.play().catch(error => console.warn(error));
-        } else {
-          video.pause();
-        }
+        tarjeta.appendChild(portada);
+      } else {
+        const video = document.createElement("video");
+        video.src = datos.videoUrl;
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+
+        tarjeta.appendChild(video);
+      }
+
+      tarjeta.addEventListener("click", () => {
+        window.abrirVideoPerfil(documento.id, datos);
       });
 
-      tarjeta.appendChild(video);
       contenedor.appendChild(tarjeta);
     });
 
@@ -718,6 +791,7 @@ async function cargarVideosPerfil(uid) {
       '<p class="mensaje-videos-perfil">No se pudieron cargar los videos.</p>';
   }
 }
+
 
 async function cargarFotoPerfilNexora(usuario) {
   if (!usuario) return;
@@ -737,6 +811,107 @@ async function cargarFotoPerfilNexora(usuario) {
     console.error(error);
   }
 }
+
+
+let detenerLikesVideoPerfil = null;
+
+window.abrirVideoPerfil = function(postId, datos) {
+  const reproductor = document.getElementById("reproductorPerfil");
+  const video = document.getElementById("videoReproductorPerfil");
+  const acciones = document.getElementById("accionesReproductorPerfil");
+  const info = document.getElementById("infoReproductorPerfil");
+
+  if (!reproductor || !video || !acciones || !info) return;
+
+  // Detener el listener anterior
+  if (detenerLikesVideoPerfil) {
+    detenerLikesVideoPerfil();
+    detenerLikesVideoPerfil = null;
+  }
+
+  publicacionActual = postId;
+
+  video.src = datos.videoUrl;
+  video.currentTime = 0;
+
+  reproductor.style.display = "block";
+
+  video.play().catch(error => console.warn("No se pudo reproducir:", error));
+
+  info.innerHTML = `
+    <p style="font-weight:bold;margin-bottom:8px;">
+      Video de NEXORA
+    </p>
+    <p>${(datos.descripcion || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>
+  `;
+
+  acciones.innerHTML = `
+    <button id="likeReproductorPerfil" class="like-btn"
+      data-post-id="${postId}" data-liked="false">
+      ♥ <small>0</small>
+    </button>
+
+    <button id="comentariosReproductorPerfil" class="comment-btn"
+      data-post-id="${postId}">
+      💬 <small>0</small>
+    </button>
+
+    <button id="compartirReproductorPerfil" class="share-btn">
+      ↗ <small>Compartir</small>
+    </button>
+  `;
+
+  const botonLike = document.getElementById("likeReproductorPerfil");
+  const botonComentarios = document.getElementById("comentariosReproductorPerfil");
+  const botonCompartir = document.getElementById("compartirReproductorPerfil");
+
+  botonLike.addEventListener("click", () => {
+    window.darLike(botonLike);
+  });
+
+  botonComentarios.addEventListener("click", () => {
+    window.abrirComentarios(postId);
+  });
+
+  botonCompartir.addEventListener("click", () => {
+    window.compartirPublicacion(postId, datos.descripcion || "");
+  });
+
+  // Escuchar los Me gusta de esta publicación
+  const likesRef = collection(db, "publicaciones", postId, "likes");
+
+  detenerLikesVideoPerfil = onSnapshot(likesRef, snapshot => {
+    botonLike.querySelector("small").textContent = snapshot.size;
+
+    const miLike = snapshot.docs.some(
+      documento => documento.id === usuarioActual?.uid
+    );
+
+    botonLike.dataset.liked = miLike ? "true" : "false";
+    botonLike.style.color = miLike ? "#ff1744" : "white";
+  });
+};
+
+window.cerrarReproductorPerfil = function() {
+  const reproductor = document.getElementById("reproductorPerfil");
+  const video = document.getElementById("videoReproductorPerfil");
+
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+
+  if (detenerLikesVideoPerfil) {
+    detenerLikesVideoPerfil();
+    detenerLikesVideoPerfil = null;
+  }
+
+  if (reproductor) {
+    reproductor.style.display = "none";
+  }
+};
+
 
 /* EDITAR PERFIL */
 
@@ -951,14 +1126,17 @@ window.abrirComentarios = function(postId) {
   detenerComentarios = onSnapshot(consulta, snapshot => {
     lista.innerHTML = "";
 
-    const boton = [...document.querySelectorAll(".comment-btn")].find(b =>
-  b.dataset.postId === postId ||
-  b.getAttribute("onclick") === "abrirComentarios('" + postId + "')"
-);
+    
+document.querySelectorAll(".comment-btn").forEach(boton => {
+  if (boton.dataset.postId === postId) {
+    const contador = boton.querySelector("small");
 
-    if (boton) {
-      boton.querySelector("small").textContent = snapshot.size;
+    if (contador) {
+      contador.textContent = snapshot.size;
     }
+  }
+});
+
 
     if (snapshot.empty) {
       lista.textContent = "Todavía no hay comentarios.";
