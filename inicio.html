@@ -2115,7 +2115,7 @@ try {
     
     etapaSubida = "Subiendo video a Cloudinary";
 
-    const respuestaCloudinary = await fetch(
+        const respuestaCloudinary = await fetch(
       "https://api.cloudinary.com/v1_1/i7ca57tz/video/upload",
       {
         method: "POST",
@@ -2123,7 +2123,11 @@ try {
       }
     );
 
+    console.log("ESTADO CLOUDINARY:", respuestaCloudinary.status);
+
     const resultadoCloudinary = await respuestaCloudinary.json();
+
+    console.log("RESPUESTA CLOUDINARY:", resultadoCloudinary);
 
     if (!respuestaCloudinary.ok) {
       throw new Error(
