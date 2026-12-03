@@ -296,6 +296,61 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 
   <p id="estadoSubidaNexora" style="color:#aaa;margin-top:12px"></p>
 
+<!-- ================================= -->
+<!-- PUBLICAR FOTO CON MÚSICA -->
+<!-- ================================= -->
+
+<div style="margin-top:30px;padding-top:22px;border-top:1px solid #333">
+
+  <h3 style="color:#00e5ff;margin-bottom:15px">
+    📸 Publicar foto con música
+  </h3>
+
+  <p style="color:#aaa;margin-bottom:10px">
+    Selecciona una fotografía.
+  </p>
+
+  <input
+    id="selectorFotoAudioNexora"
+    type="file"
+    accept="image/*"
+    style="width:100%;padding:12px;background:#191919;color:white;border:1px solid #333;border-radius:10px"
+  >
+
+  <img
+    id="vistaPreviaFotoAudioNexora"
+    style="display:none;width:100%;max-height:300px;object-fit:contain;margin-top:15px;border-radius:12px"
+  >
+
+  <p style="color:#aaa;margin:20px 0 10px">
+    Selecciona un archivo de audio.
+  </p>
+
+  <input
+    id="selectorAudioNexora"
+    type="file"
+    accept="audio/*"
+    style="width:100%;padding:12px;background:#191919;color:white;border:1px solid #333;border-radius:10px"
+  >
+
+  <audio
+    id="vistaPreviaAudioNexora"
+    controls
+    style="display:none;width:100%;margin-top:15px"
+  ></audio>
+
+  <button
+    id="publicarFotoAudioNexora"
+    onclick="publicarFotoAudioNexora()"
+    style="width:100%;padding:14px;margin-top:20px;background:#00e5ff;color:#000;border:0;border-radius:10px;font-weight:bold"
+  >
+    Publicar foto con música
+  </button>
+
+  <p id="estadoFotoAudioNexora" style="color:#aaa;margin-top:12px"></p>
+
+</div>
+
 </section>
 
 <!-- MODAL -->
@@ -2052,10 +2107,20 @@ function escucharPublicaciones() {
         const video = document.createElement("video");
         video.className = "video-real";
         video.src = datos.videoUrl;
-        video.autoplay = true;
-        video.muted = true;
-        video.playsInline = true;
-        video.loop = true;
+video.autoplay = true;
+video.muted = true;
+video.playsInline = true;
+video.loop = true;
+video.preload = "auto";
+video.controls = false;
+
+video.addEventListener("loadeddata", () => {
+  console.log("NEXORA: video listo", postId);
+});
+
+video.addEventListener("error", () => {
+  console.error("NEXORA: error al cargar video", postId, video.error);
+});
         video.addEventListener("click", () => {
   if (video.muted) {
     video.muted = false;
@@ -2291,6 +2356,79 @@ selectorPortadaNexora.addEventListener("change", () => {
 });
 
 // =====================================
+// SELECCIONAR FOTO Y AUDIO
+// =====================================
+
+const selectorFotoAudioNexora =
+  document.getElementById("selectorFotoAudioNexora");
+
+const vistaPreviaFotoAudioNexora =
+  document.getElementById("vistaPreviaFotoAudioNexora");
+
+const selectorAudioNexora =
+  document.getElementById("selectorAudioNexora");
+
+const vistaPreviaAudioNexora =
+  document.getElementById("vistaPreviaAudioNexora");
+
+const estadoFotoAudioNexora =
+  document.getElementById("estadoFotoAudioNexora");
+
+let archivoFotoAudioNexora = null;
+let archivoAudioNexora = null;
+
+selectorFotoAudioNexora.addEventListener("change", () => {
+  const archivo = selectorFotoAudioNexora.files[0];
+
+  if (!archivo) return;
+
+  if (!archivo.type.startsWith("image/")) {
+    estadoFotoAudioNexora.textContent = "Selecciona una imagen válida.";
+    selectorFotoAudioNexora.value = "";
+    return;
+  }
+
+  if (archivo.size > 10 * 1024 * 1024) {
+    estadoFotoAudioNexora.textContent = "La foto no puede superar los 10 MB.";
+    selectorFotoAudioNexora.value = "";
+    return;
+  }
+
+  archivoFotoAudioNexora = archivo;
+
+  vistaPreviaFotoAudioNexora.src = URL.createObjectURL(archivo);
+  vistaPreviaFotoAudioNexora.style.display = "block";
+
+  estadoFotoAudioNexora.textContent = "Foto seleccionada correctamente.";
+});
+
+selectorAudioNexora.addEventListener("change", () => {
+  const archivo = selectorAudioNexora.files[0];
+
+  if (!archivo) return;
+
+  if (!archivo.type.startsWith("audio/")) {
+    estadoFotoAudioNexora.textContent = "Selecciona un archivo de audio válido.";
+    selectorAudioNexora.value = "";
+    return;
+  }
+
+  if (archivo.size > 20 * 1024 * 1024) {
+    estadoFotoAudioNexora.textContent = "El audio no puede superar los 20 MB.";
+    selectorAudioNexora.value = "";
+    return;
+  }
+
+  archivoAudioNexora = archivo;
+
+  vistaPreviaAudioNexora.src = URL.createObjectURL(archivo);
+  vistaPreviaAudioNexora.style.display = "block";
+  vistaPreviaAudioNexora.load();
+
+  estadoFotoAudioNexora.textContent = "Audio seleccionado correctamente.";
+});
+
+// =====================================
 // PUBLICAR VIDEO EN NEXORA
 // =====================================
 
@@ -2357,7 +2495,6 @@ try {
     }
 
     const urlVideo = resultadoCloudinary.secure_url;
-
     // =====================================
 // SUBIR PORTADA A CLOUDINARY
 // =====================================
