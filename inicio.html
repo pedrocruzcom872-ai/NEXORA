@@ -2099,38 +2099,90 @@ function escucharPublicaciones() {
         const datos = publicacion.data();
         const postId = publicacion.id;
 
-        if (!datos.videoUrl || !datos.uid) return;
+        if (
+  (!datos.videoUrl && !(datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl))
+  || !datos.uid
+) return;
 
         const post = document.createElement("section");
         post.className = "post";
 
-        const video = document.createElement("video");
-        video.className = "video-real";
-        video.src = datos.videoUrl;
-video.autoplay = true;
-video.muted = true;
-video.playsInline = true;
-video.loop = true;
-video.preload = "auto";
-video.controls = false;
+        let medio;
+let audioFoto = null;
 
-video.addEventListener("loadeddata", () => {
-  console.log("NEXORA: video listo", postId);
-});
+if (datos.tipo === "foto_audio") {
 
-video.addEventListener("error", () => {
-  console.error("NEXORA: error al cargar video", postId, video.error);
-});
-        video.addEventListener("click", () => {
-  if (video.muted) {
-    video.muted = false;
-    video.play().catch(error => console.warn(error));
-  } else if (video.paused) {
-    video.play().catch(error => console.warn(error));
-  } else {
-    video.pause();
-  }
-});
+  // MOSTRAR FOTOGRAFÍA
+  const foto = document.createElement("img");
+  foto.className = "video-real";
+  foto.src = datos.fotoUrl;
+  foto.alt = "Fotografía con música";
+  foto.style.cursor = "pointer";
+
+  // CARGAR AUDIO
+  audioFoto = document.createElement("audio");
+  audioFoto.src = datos.audioUrl;
+  audioFoto.loop = true;
+  audioFoto.preload = "none";
+
+  // TOCAR FOTO PARA REPRODUCIR O PAUSAR
+  foto.addEventListener("click", () => {
+    if (audioFoto.paused) {
+      audioFoto.play().catch(error => {
+        console.warn("No se pudo reproducir el audio:", error);
+      });
+    } else {
+      audioFoto.pause();
+    }
+  });
+
+  // PAUSAR AUDIO CUANDO LA FOTO SALE DE PANTALLA
+  const observerAudioFoto = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) {
+        audioFoto.pause();
+      }
+    });
+  }, { threshold: 0.6 });
+
+  observerAudioFoto.observe(foto);
+
+  medio = foto;
+
+} else {
+
+  // MOSTRAR VIDEO NORMAL
+  const video = document.createElement("video");
+  video.className = "video-real";
+  video.src = datos.videoUrl;
+  video.autoplay = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.loop = true;
+  video.preload = "auto";
+  video.controls = false;
+
+  video.addEventListener("loadeddata", () => {
+    console.log("NEXORA: video listo", postId);
+  });
+
+  video.addEventListener("error", () => {
+    console.error("NEXORA: error al cargar video", postId, video.error);
+  });
+
+  video.addEventListener("click", () => {
+    if (video.muted) {
+      video.muted = false;
+      video.play().catch(error => console.warn(error));
+    } else if (video.paused) {
+      video.play().catch(error => console.warn(error));
+    } else {
+      video.pause();
+    }
+  });
+
+  medio = video;
+}
 
         const actions = document.createElement("div");
         actions.className = "actions";
@@ -2168,10 +2220,12 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
         descripcion.textContent = datos.descripcion || "";
 
         info.append(nombre, descripcion);
-        post.append(video, actions, info);
+        post.append(medio, actions, info);
         contenedor.appendChild(post);
 
-        observer.observe(video);
+        if (medio.tagName === "VIDEO") {
+  observer.observe(medio);
+        }
 
         getDoc(doc(db, "usuarios", datos.uid))
           .then(perfil => {
@@ -2575,6 +2629,142 @@ vistaPreviaPortadaNexora.style.display = "none";
   "Error en: " + etapaSubida + " | " + error.message;
 
 } finally {
+
+    boton.disabled = false;
+
+  }
+
+};
+
+// =====================================
+// PUBLICAR FOTO CON MÚSICA EN NEXORA
+// =====================================
+
+window.publicarFotoAudioNexora = async function() {
+
+  const boton = document.getElementById("publicarFotoAudioNexora");
+
+  if (!usuarioActual) {
+    estadoFotoAudioNexora.textContent = "Debes iniciar sesión.";
+    return;
+  }
+
+  if (!archivoFotoAudioNexora || !archivoAudioNexora) {
+    estadoFotoAudioNexora.textContent =
+      "Selecciona una fotografía y un audio.";
+    return;
+  }
+
+  const descripcion = document
+    .getElementById("descripcionVideoNexora")
+    .value.trim();
+
+  boton.disabled = true;
+
+  let etapa = "Preparando publicación";
+
+  try {
+
+    // SUBIR FOTO A CLOUDINARY
+
+    estadoFotoAudioNexora.textContent = "Subiendo fotografía...";
+
+    const datosFoto = new FormData();
+    datosFoto.append("file", archivoFotoAudioNexora);
+    datosFoto.append("upload_preset", "nexora_portadas");
+
+    etapa = "Subiendo fotografía a Cloudinary";
+
+    const respuestaFoto = await fetch(
+      "https://api.cloudinary.com/v1_1/i7ca57tz/image/upload",
+      {
+        method: "POST",
+        body: datosFoto
+      }
+    );
+
+    const resultadoFoto = await respuestaFoto.json();
+
+    if (!respuestaFoto.ok) {
+      throw new Error(
+        resultadoFoto.error?.message || "Error al subir la fotografía."
+      );
+    }
+
+    const fotoUrl = resultadoFoto.secure_url;
+
+    // SUBIR AUDIO A CLOUDINARY
+
+    estadoFotoAudioNexora.textContent = "Subiendo música...";
+
+    const datosAudio = new FormData();
+    datosAudio.append("file", archivoAudioNexora);
+    datosAudio.append("upload_preset", "nexora_videos");
+
+    etapa = "Subiendo audio a Cloudinary";
+
+    const respuestaAudio = await fetch(
+      "https://api.cloudinary.com/v1_1/i7ca57tz/video/upload",
+      {
+        method: "POST",
+        body: datosAudio
+      }
+    );
+
+    const resultadoAudio = await respuestaAudio.json();
+
+    if (!respuestaAudio.ok) {
+      throw new Error(
+        resultadoAudio.error?.message || "Error al subir el audio."
+      );
+    }
+
+    const audioUrl = resultadoAudio.secure_url;
+
+    // GUARDAR EN FIREBASE
+
+    estadoFotoAudioNexora.textContent = "Guardando publicación...";
+
+    etapa = "Guardando publicación en Firebase";
+
+    await addDoc(collection(db, "publicaciones"), {
+      uid: usuarioActual.uid,
+      tipo: "foto_audio",
+      fotoUrl: fotoUrl,
+      audioUrl: audioUrl,
+      descripcion: descripcion,
+      createdAt: serverTimestamp()
+    });
+
+    estadoFotoAudioNexora.textContent =
+      "¡Foto con música publicada correctamente!";
+
+    // LIMPIAR CAMPOS
+
+    selectorFotoAudioNexora.value = "";
+    selectorAudioNexora.value = "";
+
+    archivoFotoAudioNexora = null;
+    archivoAudioNexora = null;
+
+    vistaPreviaFotoAudioNexora.removeAttribute("src");
+    vistaPreviaFotoAudioNexora.style.display = "none";
+
+    vistaPreviaAudioNexora.pause();
+    vistaPreviaAudioNexora.removeAttribute("src");
+    vistaPreviaAudioNexora.load();
+    vistaPreviaAudioNexora.style.display = "none";
+
+    document.getElementById("descripcionVideoNexora").value = "";
+
+  } catch (error) {
+
+    console.error("Error publicando foto con música:", error);
+
+    estadoFotoAudioNexora.textContent =
+      "Error en: " + etapa + " | " + error.message;
+
+  } finally {
 
     boton.disabled = false;
 
