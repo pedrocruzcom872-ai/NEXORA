@@ -865,6 +865,43 @@ window.abrirVideoPerfil = function(postId, datos) {
   const botonComentarios = document.getElementById("comentariosReproductorPerfil");
   const botonCompartir = document.getElementById("compartirReproductorPerfil");
 
+  // BOTÓN PARA ELIMINAR PUBLICACIÓN
+if (usuarioActual && usuarioActual.uid === datos.uid) {
+  const botonEliminar = document.createElement("button");
+
+  botonEliminar.textContent = "🗑️ Eliminar publicación";
+  botonEliminar.className = "share-btn";
+  botonEliminar.style.background = "#b00020";
+  botonEliminar.style.color = "white";
+
+  acciones.appendChild(botonEliminar);
+
+  botonEliminar.addEventListener("click", async () => {
+    const confirmar = confirm(
+      "¿Seguro que quieres eliminar esta publicación?"
+    );
+
+    if (!confirmar) return;
+
+    botonEliminar.disabled = true;
+
+    try {
+      await deleteDoc(doc(db, "publicaciones", postId));
+
+      window.cerrarReproductorPerfil();
+
+      await cargarVideosPerfil(usuarioActual.uid);
+
+      alert("Publicación eliminada correctamente.");
+
+    } catch (error) {
+      console.error("Error al eliminar publicación:", error);
+      alert("No se pudo eliminar la publicación.");
+      botonEliminar.disabled = false;
+    }
+  });
+}
+
   botonLike.addEventListener("click", () => {
     window.darLike(botonLike);
   });
@@ -2020,9 +2057,15 @@ function escucharPublicaciones() {
         video.playsInline = true;
         video.loop = true;
         video.addEventListener("click", () => {
-          if (video.paused) video.play();
-          else video.pause();
-        });
+  if (video.muted) {
+    video.muted = false;
+    video.play().catch(error => console.warn(error));
+  } else if (video.paused) {
+    video.play().catch(error => console.warn(error));
+  } else {
+    video.pause();
+  }
+});
 
         const actions = document.createElement("div");
         actions.className = "actions";
