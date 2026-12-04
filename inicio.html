@@ -2669,6 +2669,10 @@ window.publicarFotoAudioNexora = async function() {
 
     estadoFotoAudioNexora.textContent = "Subiendo fotografía...";
 
+    console.log("ARCHIVO FOTO:", archivoFotoAudioNexora);
+console.log("TIPO:", archivoFotoAudioNexora?.type);
+console.log("TAMAÑO:", archivoFotoAudioNexora?.size);
+
     const datosFoto = new FormData();
     datosFoto.append("file", archivoFotoAudioNexora);
     datosFoto.append("upload_preset", "nexora_portadas");
