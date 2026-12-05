@@ -813,6 +813,22 @@ async function cargarVideosPerfil(uid) {
 
     contenedor.innerHTML = "";
 
+    publicacionesPerfil = [];
+
+resultado.forEach(documento => {
+  const datos = documento.data();
+
+  const esFotoAudio =
+    datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl;
+
+  if (datos.videoUrl || esFotoAudio) {
+    publicacionesPerfil.push({
+      id: documento.id,
+      datos: datos
+    });
+  }
+});
+
     
     if (resultado.empty) {
       contenedor.innerHTML =
@@ -862,8 +878,12 @@ async function cargarVideosPerfil(uid) {
       }
 
       tarjeta.addEventListener("click", () => {
-        window.abrirVideoPerfil(documento.id, datos);
-      });
+  indicePublicacionPerfil = publicacionesPerfil.findIndex(
+    publicacion => publicacion.id === documento.id
+  );
+
+  window.abrirVideoPerfil(documento.id, datos);
+});
 
       contenedor.appendChild(tarjeta);
     });
@@ -905,6 +925,9 @@ async function cargarFotoPerfilNexora(usuario) {
 
 
 let detenerLikesVideoPerfil = null;
+
+let publicacionesPerfil = [];
+let indicePublicacionPerfil = -1;
 
 window.abrirVideoPerfil = function(postId, datos) {
   const reproductor = document.getElementById("reproductorPerfil");
@@ -1090,6 +1113,55 @@ window.cerrarReproductorPerfil = function() {
     reproductor.style.display = "none";
   }
 };
+
+window.cambiarPublicacionPerfil = function(direccion) {
+  const nuevoIndice = indicePublicacionPerfil + direccion;
+
+  if (
+    nuevoIndice < 0 ||
+    nuevoIndice >= publicacionesPerfil.length
+  ) {
+    return;
+  }
+
+  indicePublicacionPerfil = nuevoIndice;
+
+  const publicacion = publicacionesPerfil[indicePublicacionPerfil];
+
+  window.abrirVideoPerfil(
+    publicacion.id,
+    publicacion.datos
+  );
+};
+
+let inicioToquePerfil = 0;
+
+const reproductorPerfilGestos =
+  document.getElementById("reproductorPerfil");
+
+if (reproductorPerfilGestos) {
+
+  reproductorPerfilGestos.addEventListener("touchstart", evento => {
+    inicioToquePerfil = evento.changedTouches[0].clientY;
+  }, { passive: true });
+
+  reproductorPerfilGestos.addEventListener("touchend", evento => {
+    const finalToque = evento.changedTouches[0].clientY;
+    const diferencia = inicioToquePerfil - finalToque;
+
+    if (Math.abs(diferencia) < 60) return;
+
+    if (evento.target.closest("button")) return;
+
+    if (diferencia > 0) {
+      window.cambiarPublicacionPerfil(1);
+    } else {
+      window.cambiarPublicacionPerfil(-1);
+    }
+
+  }, { passive: true });
+
+}
 
 
 
