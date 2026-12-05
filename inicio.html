@@ -393,17 +393,36 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
     "
   >×</button>
 
-  <video
-    id="videoReproductorPerfil"
-    playsinline
-    controls
-    style="
-      width:100%;
-      height:100%;
-      object-fit:contain;
-      background:#000;
-    "
-  ></video>
+  
+<video
+  id="videoReproductorPerfil"
+  playsinline
+  controls
+  style="
+    display:none;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    background:#000;
+  "
+></video>
+
+<img
+  id="fotoReproductorPerfil"
+  style="
+    display:none;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    background:#000;
+  "
+>
+
+<audio
+  id="audioReproductorPerfil"
+  loop
+></audio>
+
 
   <div
     id="accionesReproductorPerfil"
@@ -794,21 +813,35 @@ async function cargarVideosPerfil(uid) {
 
     contenedor.innerHTML = "";
 
+    
     if (resultado.empty) {
       contenedor.innerHTML =
-        '<p class="mensaje-videos-perfil">Todavía no hay videos publicados.</p>';
+        '<p class="mensaje-videos-perfil">Todavía no hay publicaciones.</p>';
       return;
     }
 
     resultado.forEach(documento => {
       const datos = documento.data();
 
-      if (!datos.videoUrl) return;
+      const esFotoAudio =
+        datos.tipo === "foto_audio" && datos.fotoUrl;
+
+      if (!datos.videoUrl && !esFotoAudio) return;
 
       const tarjeta = document.createElement("div");
       tarjeta.className = "video-perfil-item";
 
-      if (datos.portadaUrl) {
+      if (esFotoAudio) {
+        const foto = document.createElement("img");
+        foto.src = datos.fotoUrl;
+        foto.alt = "Foto con música";
+        foto.style.width = "100%";
+        foto.style.height = "100%";
+        foto.style.objectFit = "cover";
+
+        tarjeta.appendChild(foto);
+
+      } else if (datos.portadaUrl) {
         const portada = document.createElement("img");
         portada.src = datos.portadaUrl;
         portada.alt = "Portada del video";
@@ -817,6 +850,7 @@ async function cargarVideosPerfil(uid) {
         portada.style.objectFit = "cover";
 
         tarjeta.appendChild(portada);
+
       } else {
         const video = document.createElement("video");
         video.src = datos.videoUrl;
@@ -836,16 +870,17 @@ async function cargarVideosPerfil(uid) {
 
     if (!contenedor.children.length) {
       contenedor.innerHTML =
-        '<p class="mensaje-videos-perfil">Todavía no hay videos publicados.</p>';
+        '<p class="mensaje-videos-perfil">Todavía no hay publicaciones.</p>';
     }
 
   } catch (error) {
     console.error("Error al cargar videos del perfil:", error);
 
     contenedor.innerHTML =
-      '<p class="mensaje-videos-perfil">No se pudieron cargar los videos.</p>';
+      '<p class="mensaje-videos-perfil">No se pudieron cargar las publicaciones.</p>';
   }
 }
+
 
 
 async function cargarFotoPerfilNexora(usuario) {
@@ -868,17 +903,19 @@ async function cargarFotoPerfilNexora(usuario) {
 }
 
 
+
 let detenerLikesVideoPerfil = null;
 
 window.abrirVideoPerfil = function(postId, datos) {
   const reproductor = document.getElementById("reproductorPerfil");
   const video = document.getElementById("videoReproductorPerfil");
+  const foto = document.getElementById("fotoReproductorPerfil");
+  const audio = document.getElementById("audioReproductorPerfil");
   const acciones = document.getElementById("accionesReproductorPerfil");
   const info = document.getElementById("infoReproductorPerfil");
 
-  if (!reproductor || !video || !acciones || !info) return;
+  if (!reproductor || !video || !foto || !audio || !acciones || !info) return;
 
-  // Detener el listener anterior
   if (detenerLikesVideoPerfil) {
     detenerLikesVideoPerfil();
     detenerLikesVideoPerfil = null;
@@ -886,16 +923,62 @@ window.abrirVideoPerfil = function(postId, datos) {
 
   publicacionActual = postId;
 
-  video.src = datos.videoUrl;
-  video.currentTime = 0;
+  // Detener cualquier reproducción anterior
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+
+  foto.style.display = "none";
+  foto.removeAttribute("src");
+  foto.onclick = null;
+
+  const esFotoAudio =
+    datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl;
 
   reproductor.style.display = "block";
 
-  video.play().catch(error => console.warn("No se pudo reproducir:", error));
+  if (esFotoAudio) {
+    video.style.display = "none";
+
+    foto.src = datos.fotoUrl;
+    foto.style.display = "block";
+
+    audio.src = datos.audioUrl;
+    audio.currentTime = 0;
+
+    audio.play().catch(error =>
+      console.warn("Toca la foto para reproducir la música:", error)
+    );
+
+    foto.onclick = () => {
+      if (audio.paused) {
+        audio.play().catch(error => console.warn(error));
+      } else {
+        audio.pause();
+      }
+    };
+  } else if (datos.videoUrl) {
+    foto.style.display = "none";
+    video.style.display = "block";
+
+    video.src = datos.videoUrl;
+    video.currentTime = 0;
+
+    video.play().catch(error =>
+      console.warn("No se pudo reproducir:", error)
+    );
+  } else {
+    reproductor.style.display = "none";
+    return;
+  }
 
   info.innerHTML = `
     <p style="font-weight:bold;margin-bottom:8px;">
-      Video de NEXORA
+      ${esFotoAudio ? "Foto con música" : "Video de NEXORA"}
     </p>
     <p>${(datos.descripcion || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>
   `;
@@ -920,42 +1003,32 @@ window.abrirVideoPerfil = function(postId, datos) {
   const botonComentarios = document.getElementById("comentariosReproductorPerfil");
   const botonCompartir = document.getElementById("compartirReproductorPerfil");
 
-  // BOTÓN PARA ELIMINAR PUBLICACIÓN
-if (usuarioActual && usuarioActual.uid === datos.uid) {
-  const botonEliminar = document.createElement("button");
+  if (usuarioActual && usuarioActual.uid === datos.uid) {
+    const botonEliminar = document.createElement("button");
+    botonEliminar.textContent = "🗑️ Eliminar publicación";
+    botonEliminar.className = "share-btn";
+    botonEliminar.style.background = "#b00020";
+    botonEliminar.style.color = "white";
+    acciones.appendChild(botonEliminar);
 
-  botonEliminar.textContent = "🗑️ Eliminar publicación";
-  botonEliminar.className = "share-btn";
-  botonEliminar.style.background = "#b00020";
-  botonEliminar.style.color = "white";
+    botonEliminar.addEventListener("click", async () => {
+      const confirmar = confirm("¿Seguro que quieres eliminar esta publicación?");
+      if (!confirmar) return;
 
-  acciones.appendChild(botonEliminar);
+      botonEliminar.disabled = true;
 
-  botonEliminar.addEventListener("click", async () => {
-    const confirmar = confirm(
-      "¿Seguro que quieres eliminar esta publicación?"
-    );
-
-    if (!confirmar) return;
-
-    botonEliminar.disabled = true;
-
-    try {
-      await deleteDoc(doc(db, "publicaciones", postId));
-
-      window.cerrarReproductorPerfil();
-
-      await cargarVideosPerfil(usuarioActual.uid);
-
-      alert("Publicación eliminada correctamente.");
-
-    } catch (error) {
-      console.error("Error al eliminar publicación:", error);
-      alert("No se pudo eliminar la publicación.");
-      botonEliminar.disabled = false;
-    }
-  });
-}
+      try {
+        await deleteDoc(doc(db, "publicaciones", postId));
+        window.cerrarReproductorPerfil();
+        await cargarVideosPerfil(usuarioActual.uid);
+        alert("Publicación eliminada correctamente.");
+      } catch (error) {
+        console.error("Error al eliminar publicación:", error);
+        alert("No se pudo eliminar la publicación.");
+        botonEliminar.disabled = false;
+      }
+    });
+  }
 
   botonLike.addEventListener("click", () => {
     window.darLike(botonLike);
@@ -969,7 +1042,6 @@ if (usuarioActual && usuarioActual.uid === datos.uid) {
     window.compartirPublicacion(postId, datos.descripcion || "");
   });
 
-  // Escuchar los Me gusta de esta publicación
   const likesRef = collection(db, "publicaciones", postId, "likes");
 
   detenerLikesVideoPerfil = onSnapshot(likesRef, snapshot => {
@@ -987,11 +1059,26 @@ if (usuarioActual && usuarioActual.uid === datos.uid) {
 window.cerrarReproductorPerfil = function() {
   const reproductor = document.getElementById("reproductorPerfil");
   const video = document.getElementById("videoReproductorPerfil");
+  const foto = document.getElementById("fotoReproductorPerfil");
+  const audio = document.getElementById("audioReproductorPerfil");
 
   if (video) {
     video.pause();
     video.removeAttribute("src");
     video.load();
+    video.style.display = "none";
+  }
+
+  if (foto) {
+    foto.style.display = "none";
+    foto.removeAttribute("src");
+    foto.onclick = null;
+  }
+
+  if (audio) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
   }
 
   if (detenerLikesVideoPerfil) {
@@ -1003,6 +1090,7 @@ window.cerrarReproductorPerfil = function() {
     reproductor.style.display = "none";
   }
 };
+
 
 
 /* EDITAR PERFIL */
