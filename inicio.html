@@ -946,6 +946,9 @@ window.abrirVideoPerfil = function(postId, datos) {
 
   publicacionActual = postId;
 
+    const esFotoAudio =
+    datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl;
+
   // Detener cualquier reproducción anterior
   video.pause();
   video.removeAttribute("src");
@@ -953,38 +956,30 @@ window.abrirVideoPerfil = function(postId, datos) {
 
   audio.pause();
   audio.removeAttribute("src");
-  audio.load();
-
-  foto.style.display = "none";
-  foto.removeAttribute("src");
-  foto.onclick = null;
-
-  const esFotoAudio =
-    datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl;
+  
 
   reproductor.style.display = "block";
 
   if (!reproductor.dataset.gestosActivados) {
-  reproductor.dataset.gestosActivados = "true";
+    reproductor.dataset.gestosActivados = "true";
 
-  let inicioToque = 0;
+    let inicioToque = 0;
 
-  reproductor.addEventListener("touchstart", evento => {
-    inicioToque = evento.touches[0].clientY;
-  }, { passive: true });
+    reproductor.addEventListener("touchstart", evento => {
+      inicioToque = evento.touches[0].clientY;
+    }, { passive: true });
 
-  reproductor.addEventListener("touchend", evento => {
-    const finalToque = evento.changedTouches[0].clientY;
-    const diferencia = inicioToque - finalToque;
+    reproductor.addEventListener("touchend", evento => {
+      const finalToque = evento.changedTouches[0].clientY;
+      const diferencia = inicioToque - finalToque;
 
-    if (Math.abs(diferencia) < 60) return;
+      if (Math.abs(diferencia) < 60) return;
+      if (evento.target.closest("button")) return;
 
-    if (evento.target.closest("button")) return;
-
-    window.cambiarPublicacionPerfil(
-      diferencia > 0 ? 1 : -1
-    );
-  }, { passive: true });
+      window.cambiarPublicacionPerfil(
+        diferencia > 0 ? 1 : -1
+      );
+    }, { passive: true });
   }
 
   if (esFotoAudio) {
