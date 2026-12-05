@@ -964,6 +964,29 @@ window.abrirVideoPerfil = function(postId, datos) {
 
   reproductor.style.display = "block";
 
+  if (!reproductor.dataset.gestosActivados) {
+  reproductor.dataset.gestosActivados = "true";
+
+  let inicioToque = 0;
+
+  reproductor.addEventListener("touchstart", evento => {
+    inicioToque = evento.touches[0].clientY;
+  }, { passive: true });
+
+  reproductor.addEventListener("touchend", evento => {
+    const finalToque = evento.changedTouches[0].clientY;
+    const diferencia = inicioToque - finalToque;
+
+    if (Math.abs(diferencia) < 60) return;
+
+    if (evento.target.closest("button")) return;
+
+    window.cambiarPublicacionPerfil(
+      diferencia > 0 ? 1 : -1
+    );
+  }, { passive: true });
+  }
+
   if (esFotoAudio) {
     video.style.display = "none";
 
@@ -1134,34 +1157,7 @@ window.cambiarPublicacionPerfil = function(direccion) {
   );
 };
 
-let inicioToquePerfil = 0;
 
-const reproductorPerfilGestos =
-  document.getElementById("reproductorPerfil");
-
-if (reproductorPerfilGestos) {
-
-  reproductorPerfilGestos.addEventListener("touchstart", evento => {
-    inicioToquePerfil = evento.changedTouches[0].clientY;
-  }, { passive: true });
-
-  reproductorPerfilGestos.addEventListener("touchend", evento => {
-    const finalToque = evento.changedTouches[0].clientY;
-    const diferencia = inicioToquePerfil - finalToque;
-
-    if (Math.abs(diferencia) < 60) return;
-
-    if (evento.target.closest("button")) return;
-
-    if (diferencia > 0) {
-      window.cambiarPublicacionPerfil(1);
-    } else {
-      window.cambiarPublicacionPerfil(-1);
-    }
-
-  }, { passive: true });
-
-}
 
 
 
