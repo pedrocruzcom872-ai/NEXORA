@@ -91,6 +91,16 @@
         maxlength="60"
       >
 
+            <input
+        id="nombreUsuario"
+        type="text"
+        placeholder="Nombre de usuario (ej. pedro_nexora)"
+        autocomplete="username"
+        required
+        minlength="3"
+        maxlength="20"
+      >
+
       <input
         id="correo"
         type="email"
@@ -128,6 +138,14 @@
       updateProfile
     } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
+        import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
     const firebaseConfig = {
       apiKey: "AIzaSyAbLF8HxEFCGkn00Mzn_Q3JOPOc2lSkk7Y",
       authDomain: "nexora-c7a6f.firebaseapp.com",
@@ -139,8 +157,10 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app);
 
     const formulario = document.getElementById("registroForm");
+    const campoNombreUsuario = document.getElementById("nombreUsuario");
     const mensaje = document.getElementById("mensaje");
     const boton = document.getElementById("botonRegistro");
 
@@ -148,12 +168,19 @@
       e.preventDefault();
 
       const nombre = document.getElementById("nombre").value.trim();
+      const nombreUsuario = campoNombreUsuario.value.trim().replace(/^@/, "").toLowerCase();
       const correo = document.getElementById("correo").value.trim();
       const password = document.getElementById("password").value;
 
       if (!nombre) {
         mensaje.textContent = "Escribe tu nombre.";
         return;
+      }
+
+      if (!/^[a-z0-9_]{3,20}$/.test(nombreUsuario)) {
+  mensaje.textContent =
+    "El nombre de usuario debe tener entre 3 y 20 caracteres. Usa letras, números o guion bajo (_).";
+  return;
       }
 
       if (password.length < 6) {
