@@ -195,23 +195,50 @@
       mensaje.textContent = "";
 
       try {
-        const resultado = await createUserWithEmailAndPassword(
-          auth,
-          correo,
-          password
-        );
+  const resultado = await createUserWithEmailAndPassword(
+    auth,
+    correo,
+    password
+  );
 
-        await updateProfile(resultado.user, {
-          displayName: nombre
-        });
+  await updateProfile(resultado.user, {
+    displayName: nombre
+  });
 
-        mensaje.textContent =
-  "¡Tu cuenta de NEXORA fue creada correctamente!";
+  await runTransaction(db, async (transaction) => {
+    const reservaRef = doc(db, "nombresUsuario", nombreUsuario);
+    const perfilRef = doc(db, "usuarios", resultado.user.uid);
 
-window.location.href = "inicio.html";
+    const reserva = await transaction.get(reservaRef);
+
+    if (reserva.exists()) {
+      const error = new Error("Ese nombre de usuario ya está ocupado.");
+      error.code = "nexora/username-taken";
+      throw error;
+    }
+
+    transaction.set(reservaRef, {
+      uid: resultado.user.uid,
+      createdAt: serverTimestamp()
+    });
+
+    transaction.set(perfilRef, {
+      nombreReal: nombre,
+      nombreUsuario: nombreUsuario,
+      biografia: "",
+      createdAt: serverTimestamp()
+    });
+  });
+
+  mensaje.textContent =
+    "¡Tu cuenta de NEXORA fue creada correctamente!";
+
+  window.location.href = "inicio.html";
 
       } catch (error) {
         const errores = {
+            "nexora/username-taken":
+    "Este nombre de usuario ya está ocupado. Elige otro.",
           "auth/email-already-in-use":
             "Este correo ya tiene una cuenta.",
           "auth/invalid-email":
