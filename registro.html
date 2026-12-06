@@ -133,18 +133,20 @@
       from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 
     import {
-      getAuth,
-      createUserWithEmailAndPassword,
-      updateProfile
-    } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+  getAuth,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  deleteUser
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
         import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+  runTransaction
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAbLF8HxEFCGkn00Mzn_Q3JOPOc2lSkk7Y",
@@ -177,7 +179,7 @@
         return;
       }
 
-      if (!/^[a-z0-9_]{3,20}$/.test(nombreUsuario)) {
+      if (!/^[a-z0-9._]{3,20}$/.test(nombreUsuario)) {
   mensaje.textContent =
     "El nombre de usuario debe tener entre 3 y 20 caracteres. Usa letras, números o guion bajo (_).";
   return;
