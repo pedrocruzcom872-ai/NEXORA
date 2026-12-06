@@ -583,8 +583,17 @@ import {
   getFirestore,
   doc,
   getDoc,
+  getDocs,
+  collection,
+  onSnapshot,
   setDoc,
+  deleteDoc,
   serverTimestamp,
+  addDoc,
+  query,
+  orderBy,
+  where,
+  updateDoc,
   runTransaction,
   deleteField
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -598,11 +607,6 @@ import {
   getAuth,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
-import {
-  getFirestore,getDoc,getDocs,collection,doc,onSnapshot,
-  setDoc,deleteDoc,serverTimestamp,addDoc,query,orderBy,where,
-  updateDoc
-} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAbLF8HxEFCGkn00Mzn_Q3JOPOc2lSkk7Y",
@@ -616,6 +620,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const messaging = getMessaging(app);
 
 
 
