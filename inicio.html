@@ -582,8 +582,11 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase
 import {
   getFirestore,
   doc,
+  getDoc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction,
+  deleteField
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 import {
@@ -1193,41 +1196,84 @@ guardarPerfil.addEventListener("click", async () => {
   if (!usuarioActual) return;
 
   const nombreReal = nuevoNombreReal.value.trim();
-const nombre = nuevoNombreUsuario.value.trim().replace(/^@/, "");
-const bio = nuevaBiografia.value.trim();
+  const nombreAnterior = document
+    .getElementById("nombrePerfil")
+    .textContent.replace(/^@/, "").toLowerCase();
+
+  const nombre = nuevoNombreUsuario.value
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+
+  const bio = nuevaBiografia.value.trim();
 
   if (!nombre) {
     alert("Escribe un nombre de usuario.");
     return;
   }
 
+  if (!/^[a-z0-9._]{3,20}$/.test(nombre)) {
+    alert("Usa entre 3 y 20 letras, números, puntos o guiones bajos.");
+    return;
+  }
+
   if (!nombreReal) {
-  alert("Escribe tu nombre.");
-  return;
+    alert("Escribe tu nombre.");
+    return;
   }
 
   guardarPerfil.disabled = true;
 
   try {
-    await setDoc(doc(db, "usuarios", usuarioActual.uid), {
-  nombreReal: nombreReal,
-  nombreUsuario: nombre,
-  biografia: bio
-}, {merge: true});
+    await runTransaction(db, async (transaction) => {
+      const perfilRef = doc(db, "usuarios", usuarioActual.uid);
+      const reservaNuevaRef = doc(db, "nombresUsuario", nombre);
+      const reservaAnteriorRef = doc(db, "nombresUsuario", nombreAnterior);
+
+      const reservaNueva = await transaction.get(reservaNuevaRef);
+
+      if (nombre !== nombreAnterior && reservaNueva.exists()) {
+        throw new Error("USERNAME_TAKEN");
+      }
+
+      transaction.set(perfilRef, {
+        nombreReal: nombreReal,
+        nombreUsuario: nombre,
+        biografia: bio
+      }, { merge: true });
+
+      if (nombre !== nombreAnterior) {
+        transaction.set(reservaNuevaRef, {
+          uid: usuarioActual.uid,
+          createdAt: serverTimestamp()
+        });
+
+        transaction.delete(reservaAnteriorRef);
+      }
+    });
 
     document.getElementById("nombreRealPerfil").textContent = nombreReal;
-document.getElementById("nombrePerfil").textContent = "@" + nombre;
-document.getElementById("biografiaPerfil").textContent = bio;
+    document.getElementById("nombrePerfil").textContent = "@" + nombre;
+    document.getElementById("biografiaPerfil").textContent = bio;
+
     formularioEditarPerfil.style.display = "none";
     alert("¡Perfil actualizado!");
+
   } catch (error) {
     console.error(error);
-    alert("No se pudo actualizar el perfil.");
+
+    if (error.message === "USERNAME_TAKEN") {
+      alert("Ese nombre de usuario ya está ocupado. Elige otro.");
+    } else {
+      alert("No se pudo actualizar el perfil.");
+    }
+
   } finally {
     guardarPerfil.disabled = false;
   }
 });
 
+  
 /* VIDEOS */
 
 const videos = document.querySelectorAll(".video-real");
