@@ -1197,13 +1197,11 @@ document.getElementById("cancelarEdicion").addEventListener("click", () => {
   formularioEditarPerfil.style.display = "none";
 });
 
+
 guardarPerfil.addEventListener("click", async () => {
   if (!usuarioActual) return;
 
   const nombreReal = nuevoNombreReal.value.trim();
-  const nombreAnterior = document
-    .getElementById("nombrePerfil")
-    .textContent.replace(/^@/, "").toLowerCase();
 
   const nombre = nuevoNombreUsuario.value
     .trim()
@@ -1231,37 +1229,109 @@ guardarPerfil.addEventListener("click", async () => {
 
   try {
     await runTransaction(db, async (transaction) => {
+
       const perfilRef = doc(db, "usuarios", usuarioActual.uid);
-      const reservaNuevaRef = doc(db, "nombresUsuario", nombre);
-      const reservaAnteriorRef = doc(db, "nombresUsuario", nombreAnterior);
 
-      const reservaNueva = await transaction.get(reservaNuevaRef);
+      // LEER PERFIL ACTUAL
+      const perfilSnap = await transaction.get(perfilRef);
 
-      if (nombre !== nombreAnterior && reservaNueva.exists()) {
+      if (!perfilSnap.exists()) {
+        throw new Error("PROFILE_NOT_FOUND");
+      }
+
+      const datosActuales = perfilSnap.data();
+
+      const nombreAnterior = String(
+        datosActuales.nombreUsuario || ""
+      ).trim();
+
+      // REFERENCIA DEL NOMBRE NUEVO
+      const reservaNuevaRef = doc(
+        db,
+        "nombresUsuario",
+        nombre
+      );
+
+      const reservaNueva = await transaction.get(
+        reservaNuevaRef
+      );
+
+      // LEER RESERVA ANTERIOR SOLO SI ES VÁLIDA
+      let reservaAnteriorRef = null;
+      let reservaAnterior = null;
+
+      const nombreAnteriorValido =
+        /^[a-z0-9._]{3,20}$/.test(nombreAnterior);
+
+      if (
+        nombreAnteriorValido &&
+        nombreAnterior !== nombre
+      ) {
+        reservaAnteriorRef = doc(
+          db,
+          "nombresUsuario",
+          nombreAnterior
+        );
+
+        reservaAnterior = await transaction.get(
+          reservaAnteriorRef
+        );
+      }
+
+      // COMPROBAR QUE EL NOMBRE NUEVO ESTÉ DISPONIBLE
+      if (
+        reservaNueva.exists() &&
+        reservaNueva.data().uid !== usuarioActual.uid
+      ) {
         throw new Error("USERNAME_TAKEN");
       }
 
+      // NO BORRAR RESERVAS DE OTRAS CUENTAS
+      if (
+        reservaAnterior &&
+        reservaAnterior.exists() &&
+        reservaAnterior.data().uid !== usuarioActual.uid
+      ) {
+        throw new Error("OLD_RESERVATION_CONFLICT");
+      }
+
+      // ACTUALIZAR PERFIL
       transaction.set(perfilRef, {
         nombreReal: nombreReal,
         nombreUsuario: nombre,
         biografia: bio
       }, { merge: true });
 
-      if (nombre !== nombreAnterior) {
+      // CREAR RESERVA SI TODAVÍA NO EXISTE
+      if (!reservaNueva.exists()) {
         transaction.set(reservaNuevaRef, {
           uid: usuarioActual.uid,
           createdAt: serverTimestamp()
         });
+      }
 
+      // LIBERAR RESERVA ANTERIOR SI PERTENECE AL USUARIO
+      if (
+        reservaAnteriorRef &&
+        reservaAnterior &&
+        reservaAnterior.exists()
+      ) {
         transaction.delete(reservaAnteriorRef);
       }
+
     });
 
-    document.getElementById("nombreRealPerfil").textContent = nombreReal;
-    document.getElementById("nombrePerfil").textContent = "@" + nombre;
-    document.getElementById("biografiaPerfil").textContent = bio;
+    document.getElementById("nombreRealPerfil").textContent =
+      nombreReal;
+
+    document.getElementById("nombrePerfil").textContent =
+      "@" + nombre;
+
+    document.getElementById("biografiaPerfil").textContent =
+      bio;
 
     formularioEditarPerfil.style.display = "none";
+
     alert("¡Perfil actualizado!");
 
   } catch (error) {
@@ -1269,8 +1339,15 @@ guardarPerfil.addEventListener("click", async () => {
 
     if (error.message === "USERNAME_TAKEN") {
       alert("Ese nombre de usuario ya está ocupado. Elige otro.");
+
+    } else if (error.message === "OLD_RESERVATION_CONFLICT") {
+      alert("La reserva anterior pertenece a otra cuenta. Se necesita revisar.");
+
+    } else if (error.message === "PROFILE_NOT_FOUND") {
+      alert("No se encontró tu perfil en Firestore.");
+
     } else {
-      alert("No se pudo actualizar el perfil.");
+      alert("No se pudo actualizar el perfil. Revisa la consola.");
     }
 
   } finally {
