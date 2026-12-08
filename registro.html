@@ -142,8 +142,6 @@
         import {
   getFirestore,
   doc,
-  getDoc,
-  setDoc,
   serverTimestamp,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -181,7 +179,7 @@
 
       if (!/^[a-z0-9._]{3,20}$/.test(nombreUsuario)) {
   mensaje.textContent =
-    "El nombre de usuario debe tener entre 3 y 20 caracteres. Usa letras, números o guion bajo (_).";
+    "Usa entre 3 y 20 caracteres: letras minúsculas, números, puntos o guiones bajos.";
   return;
       }
 
@@ -194,12 +192,17 @@
       boton.textContent = "Creando cuenta...";
       mensaje.textContent = "";
 
+      let perfilCreado = false;
+      let usuarioCreado = null;
+
       try {
   const resultado = await createUserWithEmailAndPassword(
     auth,
     correo,
     password
   );
+
+        usuarioCreado = resultado.user;
 
   await updateProfile(resultado.user, {
     displayName: nombre
@@ -230,29 +233,45 @@
     });
   });
 
+    perfilCreado = true;
+
   mensaje.textContent =
     "¡Tu cuenta de NEXORA fue creada correctamente!";
 
   window.location.href = "inicio.html";
 
       } catch (error) {
-        const errores = {
-            "nexora/username-taken":
-    "Este nombre de usuario ya está ocupado. Elige otro.",
-          "auth/email-already-in-use":
-            "Este correo ya tiene una cuenta.",
-          "auth/invalid-email":
-            "El correo electrónico no es válido.",
-          "auth/weak-password":
-            "La contraseña es demasiado débil.",
-          "auth/operation-not-allowed":
-            "El registro por correo no está habilitado.",
-          "auth/network-request-failed":
-            "Error de conexión. Inténtalo de nuevo."
-        };
 
-        mensaje.textContent =
-          errores[error.code] || "No se pudo crear la cuenta. Inténtalo otra vez.";
+  // ELIMINAR CUENTA SI FALLÓ LA CREACIÓN DEL PERFIL
+  if (usuarioCreado && !perfilCreado) {
+    try {
+      await deleteUser(usuarioCreado);
+    } catch (errorEliminacion) {
+      console.error(
+        "No se pudo eliminar la cuenta incompleta:",
+        errorEliminacion
+      );
+    }
+  }
+
+  const errores = {
+    "nexora/username-taken":
+      "Este nombre de usuario ya está ocupado.",
+    "auth/email-already-in-use":
+      "Este correo ya tiene una cuenta.",
+    "auth/invalid-email":
+      "El correo electrónico no es válido.",
+    "auth/weak-password":
+      "La contraseña es demasiado débil.",
+    "auth/operation-not-allowed":
+      "El registro por correo no está habilitado.",
+    "auth/network-request-failed":
+      "Error de conexión. Inténtalo de nuevo."
+  };
+
+  mensaje.textContent =
+    errores[error.code] ||
+    "No se pudo crear la cuenta. Inténtalo otra vez.";
 
       } finally {
         boton.disabled = false;
