@@ -1604,11 +1604,12 @@ await setDoc(referenciaComentario, {
 
     if (propietario) {
       await crearNotificacion(
-        propietario,
-        "comentario",
-        publicacionActual,
-        "comentó tu video: " + texto
-      );
+  propietario,
+  "comentario",
+  publicacionActual,
+  "comentó tu video: " + texto,
+  referenciaComentario.id
+);
     }
 
     campo.value = "";
@@ -1735,28 +1736,45 @@ async function obtenerPropietarioPublicacion(postId) {
   }
 }
 
-async function crearNotificacion(destinoUid, tipo, postId = "", texto = "") {
+
+async function crearNotificacion(
+  destinoUid,
+  tipo,
+  postId = "",
+  texto = "",
+  comentarioId = ""
+) {
   try {
     if (!usuarioActual || !destinoUid) return;
     if (usuarioActual.uid === destinoUid) return;
 
-    const perfil = await getDoc(doc(db, "usuarios", usuarioActual.uid));
+    const perfil = await getDoc(
+      doc(db, "usuarios", usuarioActual.uid)
+    );
+
     const datos = perfil.exists() ? perfil.data() : {};
+
+    const notificacion = {
+      actorUid: usuarioActual.uid,
+      uid: destinoUid,
+      actorNombre: datos.nombreUsuario || "Usuario",
+      actorFoto: datos.fotoPerfil || "",
+      tipo,
+      postId,
+      texto,
+      leida: false,
+      createdAt: serverTimestamp()
+    };
+
+    if (tipo === "comentario") {
+      notificacion.comentarioId = comentarioId;
+    }
 
     await addDoc(
       collection(db, "usuarios", destinoUid, "notificaciones"),
-      {
-        actorUid: usuarioActual.uid,
-        uid: destinoUid,
-        actorNombre: datos.nombreUsuario || "Usuario",
-        actorFoto: datos.fotoPerfil || "",
-        tipo,
-        postId,
-        texto,
-        leida: false,
-        createdAt: serverTimestamp()
-      }
+      notificacion
     );
+
   } catch (error) {
     console.error("Error al crear notificación:", error);
   }
