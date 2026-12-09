@@ -1584,15 +1584,18 @@ window.enviarComentario = async function() {
       ? perfil.data().nombreUsuario
       : "usuario";
 
-    await addDoc(
-      collection(db, "publicaciones", publicacionActual, "comentarios"),
-      {
-        uid: usuarioActual.uid,
-        nombreUsuario: nombreUsuario,
-        texto: texto,
-        createdAt: serverTimestamp()
-      }
-    );
+    
+const referenciaComentario = doc(
+  collection(db, "publicaciones", publicacionActual, "comentarios")
+);
+
+await setDoc(referenciaComentario, {
+  uid: usuarioActual.uid,
+  nombreUsuario: nombreUsuario,
+  texto: texto,
+  createdAt: serverTimestamp()
+});
+
 
 
     reproducirSonidoComentario();
