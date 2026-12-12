@@ -2415,90 +2415,8 @@ function escucharPublicaciones() {
         post.className = "post";
 
         let medio;
-let audioFoto = null;
 
-if (datos.tipo === "foto_audio") {
-
-  // MOSTRAR FOTOGRAFÍA
-  const foto = document.createElement("img");
-  foto.className = "video-real";
-  foto.src = datos.fotoUrl;
-  foto.alt = "Fotografía con música";
-  foto.style.cursor = "pointer";
-
-  // CARGAR AUDIO
-  audioFoto = document.createElement("audio");
-  audioFoto.src = datos.audioUrl;
-  audioFoto.loop = true;
-  audioFoto.preload = "none";
-
-  // TOCAR FOTO PARA REPRODUCIR O PAUSAR
-  foto.addEventListener("click", () => {
-    if (audioFoto.paused) {
-      audioFoto.play().catch(error => {
-        console.warn("No se pudo reproducir el audio:", error);
-      });
-    } else {
-      audioFoto.pause();
-    }
-  });
-
-  // PAUSAR AUDIO CUANDO LA FOTO SALE DE PANTALLA
-  const observerAudioFoto = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) {
-        audioFoto.pause();
-      }
-    });
-  }, { threshold: 0.6 });
-
-  observerAudioFoto.observe(foto);
-
-  medio = foto;
-
-} else {
-
-  // MOSTRAR VIDEO NORMAL
-  const video = document.createElement("video");
-  video.className = "video-real";
-  video.src = datos.videoUrl;
-  video.autoplay = true;
-  video.muted = true;
-  video.playsInline = true;
-  video.loop = true;
-  video.preload = "auto";
-  video.controls = false;
-
-  video.addEventListener("loadeddata", () => {
-    console.log("NEXORA: video listo", postId);
-  });
-
-  video.addEventListener("error", () => {
-    console.error("NEXORA: error al cargar video", postId, video.error);
-  });
-
-  video.addEventListener("click", () => {
-    if (video.muted) {
-      video.muted = false;
-      video.play().catch(error => console.warn(error));
-    } else if (video.paused) {
-      video.play().catch(error => console.warn(error));
-    } else {
-      video.pause();
-    }
-  });
-
-  medio = video;
-}
-
-        const actions = document.createElement("div");
-        actions.className = "actions";
-
-        const likeBtn = document.createElement("button");
-        likeBtn.className = "like-btn";
-        likeBtn.dataset.postId = postId;
-        likeBtn.innerHTML = '♡ <small>0</small>';
-        likeBtn.onclick = () => window.darLike(likeBtn);
+          likeBtn.onclick = () => window.darLike(likeBtn);
 
         const commentBtn = document.createElement("button");
 commentBtn.className = "comment-btn";
@@ -2566,6 +2484,38 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
   );
 }
 
+async function probarVerificacionWorker(user) {
+  try {
+    const token = await user.getIdToken();
+
+    const respuesta = await fetch(
+      "https://nexora-seguridad.pedrocruz-com872.workers.dev/verify",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    const resultado = await respuesta.json().catch(() => ({}));
+
+    console.log("Estado Worker:", respuesta.status);
+    console.log("Respuesta Worker:", resultado);
+
+    if (!respuesta.ok) {
+      throw new Error(resultado.error || `HTTP ${respuesta.status}`);
+    }
+
+    console.log("Verificación de Firebase completada.");
+
+  } catch (error) {
+    console.error("Error verificando Firebase con Worker:", error);
+  }
+}
+
 
 // =====================================
 // INICIO DE SESIÓN
@@ -2580,6 +2530,7 @@ onAuthStateChanged(auth, async user => {
   }
 
   usuarioActual = user;
+  await probarVerificacionWorker(user);
   escucharLikesEstaticos();
   uidPerfilRelaciones = user.uid;
 
