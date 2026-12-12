@@ -2505,6 +2505,13 @@ async function probarVerificacionWorker(user) {
     console.log("Estado Worker:", respuesta.status);
     console.log("Respuesta Worker:", resultado);
 
+    alert(
+  "Respuesta del Worker: HTTP " +
+  respuesta.status +
+  "\n" +
+  JSON.stringify(resultado)
+);
+
     if (!respuesta.ok) {
       throw new Error(resultado.error || `HTTP ${respuesta.status}`);
     }
