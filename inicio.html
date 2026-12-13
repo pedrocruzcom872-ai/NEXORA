@@ -2373,6 +2373,7 @@ let detenerFeedPublicaciones = null;
 let escuchadoresLikesDinamicos = [];
 
 
+
 function escucharPublicaciones() {
   if (detenerFeedPublicaciones) {
     detenerFeedPublicaciones();
@@ -2382,6 +2383,7 @@ function escucharPublicaciones() {
   escuchadoresLikesDinamicos = [];
 
   const contenedor = document.getElementById("publicacionesDinamicas");
+
   if (!contenedor) {
     console.error("No se encontró publicacionesDinamicas");
     return;
@@ -2396,37 +2398,76 @@ function escucharPublicaciones() {
     consultaPublicaciones,
     snapshot => {
 
-  // DETENER ESCUCHADORES ANTERIORES
-  escuchadoresLikesDinamicos.forEach(detener => detener());
-  escuchadoresLikesDinamicos = [];
+      escuchadoresLikesDinamicos.forEach(detener => detener());
+      escuchadoresLikesDinamicos = [];
 
-  contenedor.innerHTML = "";
+      contenedor.innerHTML = "";
 
-  snapshot.forEach(publicacion => {
+      snapshot.forEach(publicacion => {
         const datos = publicacion.data();
         const postId = publicacion.id;
 
         if (
-  (!datos.videoUrl && !(datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl))
-  || !datos.uid
-) return;
+          (!datos.videoUrl &&
+            !(datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl))
+          || !datos.uid
+        ) {
+          return;
+        }
 
+        // CONTENEDOR DE PUBLICACIÓN
         const post = document.createElement("section");
         post.className = "post";
 
+        // MEDIO: VIDEO O FOTO
         let medio;
 
-          likeBtn.onclick = () => window.darLike(likeBtn);
+        if (datos.videoUrl) {
+          medio = document.createElement("video");
+          medio.src = datos.videoUrl;
+          medio.className = "video-publicacion";
+          medio.loop = true;
+          medio.muted = true;
+          medio.playsInline = true;
+          medio.preload = "metadata";
 
+          medio.onclick = () => {
+            medio.muted = !medio.muted;
+          };
+
+        } else {
+          medio = document.createElement("img");
+          medio.src = datos.fotoUrl;
+          medio.className = "foto-publicacion";
+          medio.alt = "Publicación de NEXORA";
+        }
+
+        // ACCIONES
+        const actions = document.createElement("div");
+        actions.className = "acciones";
+
+        // BOTÓN LIKE
+        const likeBtn = document.createElement("button");
+        likeBtn.className = "like-btn";
+        likeBtn.dataset.postId = postId;
+        likeBtn.dataset.liked = "false";
+        likeBtn.innerHTML = '♡ <small>0</small>';
+
+        likeBtn.onclick = () => window.darLike(likeBtn);
+
+        // BOTÓN COMENTARIOS
         const commentBtn = document.createElement("button");
-commentBtn.className = "comment-btn";
-commentBtn.dataset.postId = postId;
-commentBtn.innerHTML = '💬 <small>0</small>';
-commentBtn.onclick = () => window.abrirComentarios(postId);
+        commentBtn.className = "comment-btn";
+        commentBtn.dataset.postId = postId;
+        commentBtn.innerHTML = '💬 <small>0</small>';
 
+        commentBtn.onclick = () => window.abrirComentarios(postId);
+
+        // BOTÓN COMPARTIR
         const shareBtn = document.createElement("button");
         shareBtn.className = "share-btn";
         shareBtn.innerHTML = '↗ <small>Compartir</small>';
+
         shareBtn.onclick = () =>
           window.compartirPublicacion(
             postId,
@@ -2435,6 +2476,7 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
 
         actions.append(likeBtn, commentBtn, shareBtn);
 
+        // INFORMACIÓN
         const info = document.createElement("div");
         info.className = "info";
 
@@ -2445,13 +2487,40 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
         descripcion.textContent = datos.descripcion || "";
 
         info.append(nombre, descripcion);
-        post.append(medio, actions, info);
-        contenedor.appendChild(post);
 
-        if (medio.tagName === "VIDEO") {
-  observer.observe(medio);
+        // AGREGAR PUBLICACIÓN
+        post.append(medio);
+
+        // AUDIO PARA FOTO CON MÚSICA
+        if (datos.tipo === "foto_audio" && datos.audioUrl) {
+          const audio = document.createElement("audio");
+          audio.src = datos.audioUrl;
+          audio.preload = "none";
+          audio.controls = true;
+          audio.className = "audio-publicacion";
+
+          medio.onclick = () => {
+            if (audio.paused) {
+              audio.play().catch(error =>
+                console.warn("No se pudo reproducir el audio:", error)
+              );
+            } else {
+              audio.pause();
+            }
+          };
+
+          post.append(audio);
         }
 
+        post.append(actions, info);
+        contenedor.appendChild(post);
+
+        // REPRODUCCIÓN AUTOMÁTICA DE VIDEOS VISIBLES
+        if (medio.tagName === "VIDEO") {
+          observer.observe(medio);
+        }
+
+        // CARGAR NOMBRE DEL AUTOR
         getDoc(doc(db, "usuarios", datos.uid))
           .then(perfil => {
             if (perfil.exists()) {
@@ -2459,8 +2528,11 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
                 "@" + (perfil.data().nombreUsuario || "usuario");
             }
           })
-          .catch(error => console.error(error));
+          .catch(error =>
+            console.error("Error cargando perfil:", error)
+          );
 
+        // ESCUCHAR LIKES
         const detenerLike = onSnapshot(
           collection(db, "publicaciones", postId, "likes"),
           resultado => {
@@ -2468,6 +2540,7 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
               resultado.docs.some(like => like.id === usuarioActual.uid);
 
             likeBtn.dataset.liked = miLike ? "true" : "false";
+
             likeBtn.innerHTML =
               (miLike ? "♥ " : "♡ ") +
               "<small>" + resultado.size + "</small>";
@@ -2483,6 +2556,7 @@ commentBtn.onclick = () => window.abrirComentarios(postId);
     error => console.error("Error escuchando publicaciones:", error)
   );
 }
+
 
 async function probarVerificacionWorker(user) {
   try {
