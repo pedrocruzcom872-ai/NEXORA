@@ -184,6 +184,15 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   grid-column: 1 / -1;
 }
 
+.foto-real{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  position:absolute;
+  inset:0;
+  background:#000;
+}
+
 </style>
 </head>
 
@@ -2425,7 +2434,7 @@ function escucharPublicaciones() {
         if (datos.videoUrl) {
           medio = document.createElement("video");
           medio.src = datos.videoUrl;
-          medio.className = "video-publicacion";
+          medio.className = "video-real";
           medio.loop = true;
           medio.muted = true;
           medio.playsInline = true;
@@ -2438,13 +2447,13 @@ function escucharPublicaciones() {
         } else {
           medio = document.createElement("img");
           medio.src = datos.fotoUrl;
-          medio.className = "foto-publicacion";
-          medio.alt = "Publicación de NEXORA";
+          medio.className = "foto-real";
+medio.alt = "Publicación de NEXORA";
         }
 
         // ACCIONES
         const actions = document.createElement("div");
-        actions.className = "acciones";
+actions.className = "actions";
 
         // BOTÓN LIKE
         const likeBtn = document.createElement("button");
@@ -2494,10 +2503,11 @@ function escucharPublicaciones() {
         // AUDIO PARA FOTO CON MÚSICA
         if (datos.tipo === "foto_audio" && datos.audioUrl) {
           const audio = document.createElement("audio");
-          audio.src = datos.audioUrl;
-          audio.preload = "none";
-          audio.controls = true;
-          audio.className = "audio-publicacion";
+audio.src = datos.audioUrl;
+audio.preload = "none";
+audio.controls = false;
+audio.style.display = "none";
+audio.className = "audio-publicacion";
 
           medio.onclick = () => {
             if (audio.paused) {
