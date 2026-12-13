@@ -187,7 +187,7 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 .foto-real{
   width:100%;
   height:100%;
-  object-fit:cover;
+  object-fit:contain;
   position:absolute;
   inset:0;
   background:#000;
@@ -547,7 +547,6 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
     </button>
   </div>
 
-    </div>
 
   <!-- GALERÍA DE VIDEOS DEL PERFIL -->
   <div class="galeria-perfil">
@@ -2646,10 +2645,10 @@ window.irInicio = function() {
   document.getElementById("activityPanel").style.display = "none";
   document.getElementById("panelRelaciones").classList.remove("visible");
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  document.querySelector(".feed").scrollTo({
+  top: 0,
+  behavior: "smooth"
+});
 };
 
 // CREAR PUBLICACIÓN: ABRIR Y CERRAR
