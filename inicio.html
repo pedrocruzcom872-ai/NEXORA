@@ -1380,11 +1380,18 @@ const observer = new IntersectionObserver(entries => {
     const video = entry.target;
 
     if (entry.isIntersecting) {
-      video.play().catch(error => {
-        console.warn("NEXORA: No se pudo reproducir el video:", error);
-      });
-    } else {
-      video.pause();
+  video.muted = false;
+
+  video.play().catch(error => {
+  console.warn("NEXORA: Reproducción con sonido bloqueada:", error);
+
+  video.muted = true;
+  video.play().catch(error => {
+    console.warn("NEXORA: No se pudo reproducir el video:", error);
+  });
+});
+} else {
+  video.pause();
     }
   });
 }, { threshold: 0.6 });
@@ -2452,7 +2459,7 @@ function escucharPublicaciones() {
           medio.src = datos.videoUrl;
           medio.className = "video-real";
           medio.loop = true;
-          medio.muted = true;
+          medio.muted = false;
           medio.playsInline = true;
           medio.preload = "metadata";
 
