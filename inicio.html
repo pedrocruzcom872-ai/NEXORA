@@ -1391,6 +1391,23 @@ const observer = new IntersectionObserver(entries => {
 
 videos.forEach(video => observer.observe(video));
 
+// DETENER AUDIO AL CAMBIAR DE PUBLICACIÓN
+
+const observerAudioPublicaciones = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) {
+      const audio = entry.target.querySelector(".audio-publicacion");
+
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    }
+  });
+}, {
+  threshold: 0.5
+});
+
 /* LIKES */
 let contextoAudioNexora;
 
@@ -2523,6 +2540,7 @@ audio.className = "audio-publicacion";
 
         post.append(actions, info);
         contenedor.appendChild(post);
+        observerAudioPublicaciones.observe(post);
 
         // REPRODUCCIÓN AUTOMÁTICA DE VIDEOS VISIBLES
         if (medio.tagName === "VIDEO") {
