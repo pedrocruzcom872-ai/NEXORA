@@ -1336,6 +1336,8 @@ guardarPerfil.addEventListener("click", async () => {
 
 const videos = document.querySelectorAll(".video-real");
 
+  let audioVideosActivado = false;
+
 videos.forEach(video => {
   video.addEventListener("click", () => {
     if (video.paused) video.play();
@@ -1347,19 +1349,23 @@ const observer = new IntersectionObserver(entries => {
   entries.forEach(entry => {
     const video = entry.target;
 
+    if (!feedActivo) {
+      video.pause();
+      return;
+    }
+
     if (entry.isIntersecting) {
-  video.muted = false;
+      video.muted = !audioVideosActivado;
 
-  video.play().catch(error => {
-  console.warn("NEXORA: Reproducción con sonido bloqueada:", error);
+      video.play().catch(error => {
+        console.warn("NEXORA: No se pudo reproducir el video:", error);
 
-  video.muted = true;
-  video.play().catch(error => {
-    console.warn("NEXORA: No se pudo reproducir el video:", error);
-  });
-});
-} else {
-  video.pause();
+        video.muted = true;
+        video.play().catch(console.error);
+      });
+
+    } else {
+      video.pause();
     }
   });
 }, { threshold: 0.6 });
@@ -1684,6 +1690,7 @@ function mostrarResultadosBusqueda() {
 campoBuscarUsuario.addEventListener("input", mostrarResultadosBusqueda);
 
 window.abrirBuscar = function() {
+    detenerReproduccionFeed();
   document.getElementById("profilePanel").classList.remove("visible");
   document.getElementById("activityPanel").style.display = "none";
   document.getElementById("panelRelaciones").classList.remove("visible");
@@ -1842,6 +1849,7 @@ async function marcarNotificacionesLeidas() {
 
 // ABRIR ACTIVIDAD
 window.abrirActividad = async function() {
+    detenerReproduccionFeed();
   document.getElementById("profilePanel").classList.remove("visible");
   document.getElementById("searchPanel").style.display = "none";
   document.getElementById("panelRelaciones").classList.remove("visible");
@@ -1956,6 +1964,8 @@ function escucharNotificaciones(uid) {
 // =====================================
 
 window.abrirPerfil = async function() {
+  detenerReproduccionFeed();
+
   if (!usuarioActual) return;
 
   document.getElementById("searchPanel").style.display = "none";
@@ -1964,6 +1974,7 @@ window.abrirPerfil = async function() {
 
   const panel = document.getElementById("profilePanel");
   panel.classList.add("visible");
+
 
   document.getElementById("tituloPerfil").textContent = "Mi perfil";
   document.getElementById("botonSeguir").style.display = "none";
@@ -2432,8 +2443,13 @@ function escucharPublicaciones() {
           medio.preload = "metadata";
 
           medio.onclick = () => {
-            medio.muted = !medio.muted;
-          };
+  audioVideosActivado = true;
+  medio.muted = false;
+
+  medio.play().catch(error => {
+    console.warn("NEXORA: No se pudo activar el sonido:", error);
+  });
+};
 
         } else {
           medio = document.createElement("img");
@@ -2629,24 +2645,46 @@ onAuthStateChanged(auth, async user => {
 });
 
 // =====================================
+// CONTROLAR REPRODUCCIÓN DEL FEED
+// =====================================
+
+let feedActivo = true;
+
+function detenerReproduccionFeed() {
+  feedActivo = false;
+
+  document.querySelectorAll(".feed video").forEach(video => {
+    video.pause();
+  });
+
+  document.querySelectorAll(".feed .audio-publicacion").forEach(audio => {
+    audio.pause();
+    audio.currentTime = 0;
+  });
+}
+
+// =====================================
 // NAVEGACIÓN
 // =====================================
 
 window.irInicio = function() {
+  feedActivo = true;
+
   document.getElementById("profilePanel").classList.remove("visible");
   document.getElementById("searchPanel").style.display = "none";
   document.getElementById("activityPanel").style.display = "none";
   document.getElementById("panelRelaciones").classList.remove("visible");
 
   document.querySelector(".feed").scrollTo({
-  top: 0,
-  behavior: "smooth"
-});
+    top: 0,
+    behavior: "smooth"
+  });
 };
 
 // CREAR PUBLICACIÓN: ABRIR Y CERRAR
 
 window.abrirCrear = function() {
+    detenerReproduccionFeed();
   document.getElementById("crearPanel").style.display = "block";
 };
 
