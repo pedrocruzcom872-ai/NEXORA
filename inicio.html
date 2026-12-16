@@ -1334,16 +1334,7 @@ guardarPerfil.addEventListener("click", async () => {
   
 /* VIDEOS */
 
-const videos = document.querySelectorAll(".video-real");
-
-  let audioVideosActivado = false;
-
-videos.forEach(video => {
-  video.addEventListener("click", () => {
-    if (video.paused) video.play();
-    else video.pause();
-  });
-});
+let audioVideosActivado = false;
 
 const observer = new IntersectionObserver(entries => {
   entries.forEach(entry => {
@@ -1354,23 +1345,27 @@ const observer = new IntersectionObserver(entries => {
       return;
     }
 
-    if (entry.isIntersecting) {
-      video.muted = !audioVideosActivado;
-
-      video.play().catch(error => {
-        console.warn("NEXORA: No se pudo reproducir el video:", error);
-
-        video.muted = true;
-        video.play().catch(console.error);
-      });
-
-    } else {
+    if (!entry.isIntersecting) {
       video.pause();
+      return;
     }
+
+    // RESPETAR LA PAUSA MANUAL DEL USUARIO
+    if (video.dataset.pausadoPorUsuario === "true") {
+      return;
+    }
+
+    video.muted = !audioVideosActivado;
+
+    video.play().catch(error => {
+      console.warn("NEXORA: No se pudo reproducir el video:", error);
+
+      video.muted = true;
+      video.play().catch(console.error);
+    });
   });
 }, { threshold: 0.6 });
 
-videos.forEach(video => observer.observe(video));
 
 // DETENER AUDIO AL CAMBIAR DE PUBLICACIÓN
 
@@ -2447,9 +2442,11 @@ function escucharPublicaciones() {
   if (!medio.paused) {
     medio.pause();
     medio.muted = true;
+    medio.dataset.pausadoPorUsuario = "true";
     return;
   }
 
+  medio.dataset.pausadoPorUsuario = "false";
   audioVideosActivado = true;
   medio.muted = false;
 
@@ -2684,14 +2681,23 @@ window.irInicio = function() {
   document.getElementById("activityPanel").style.display = "none";
   document.getElementById("panelRelaciones").classList.remove("visible");
 
-  document.querySelector(".feed").scrollTo({
+  const videosFeed = document.querySelectorAll(".feed video");
+
+  videosFeed.forEach(video => {
+    video.dataset.pausadoPorUsuario = "false";
+    video.muted = false;
+    observer.unobserve(video);
+  });
+
+  const feed = document.querySelector(".feed");
+
+  feed.scrollTo({
     top: 0,
     behavior: "smooth"
   });
 
-  document.querySelectorAll(".feed video").forEach(video => {
-    observer.unobserve(video);
-    observer.observe(video);
+  requestAnimationFrame(() => {
+    videosFeed.forEach(video => observer.observe(video));
   });
 };
 
