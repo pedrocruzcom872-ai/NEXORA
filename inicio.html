@@ -2677,6 +2677,7 @@ function detenerReproduccionFeed() {
 
 window.irInicio = function() {
   feedActivo = true;
+  audioVideosActivado = true;
 
   document.getElementById("profilePanel").classList.remove("visible");
   document.getElementById("searchPanel").style.display = "none";
@@ -2686,6 +2687,11 @@ window.irInicio = function() {
   document.querySelector(".feed").scrollTo({
     top: 0,
     behavior: "smooth"
+  });
+
+  document.querySelectorAll(".feed video").forEach(video => {
+    observer.unobserve(video);
+    observer.observe(video);
   });
 };
 
