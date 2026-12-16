@@ -2443,12 +2443,20 @@ function escucharPublicaciones() {
           medio.preload = "metadata";
 
           medio.onclick = () => {
+
+  if (!medio.paused) {
+    medio.pause();
+    medio.muted = true;
+    return;
+  }
+
   audioVideosActivado = true;
   medio.muted = false;
 
   medio.play().catch(error => {
     console.warn("NEXORA: No se pudo activar el sonido:", error);
   });
+
 };
 
         } else {
