@@ -1458,6 +1458,49 @@ async function darLike(button) {
 
 window.darLike = darLike;
 
+  // =====================================
+// GUARDAR Y QUITAR PUBLICACIONES
+// =====================================
+
+async function alternarGuardado(postId, datos, button) {
+  if (!usuarioActual || !postId || button.disabled) return;
+
+  const uid = usuarioActual.uid;
+
+  const referencia = doc(
+    db,
+    "usuarios",
+    uid,
+    "guardados",
+    postId
+  );
+
+  button.disabled = true;
+
+  try {
+    const resultado = await getDoc(referencia);
+
+    if (resultado.exists()) {
+      await deleteDoc(referencia);
+      button.innerHTML = '🔖 <small>Guardar</small>';
+    } else {
+      await setDoc(referencia, {
+        postId: postId,
+        createdAt: serverTimestamp()
+      });
+
+      button.innerHTML = '🔖 <small>Guardado</small>';
+    }
+  } catch (error) {
+    console.error("Error en Guardados:", error);
+    alert("No se pudo actualizar Guardados.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+window.alternarGuardado = alternarGuardado;
+
   function reproducirSonidoComentario() {
   const AudioNexora = window.AudioContext || window.webkitAudioContext;
   if (!AudioNexora) return;
@@ -2468,34 +2511,44 @@ medio.alt = "Publicación de NEXORA";
 actions.className = "actions";
 
         // BOTÓN LIKE
-        const likeBtn = document.createElement("button");
-        likeBtn.className = "like-btn";
-        likeBtn.dataset.postId = postId;
-        likeBtn.dataset.liked = "false";
-        likeBtn.innerHTML = '♡ <small>0</small>';
+const likeBtn = document.createElement("button");
+likeBtn.className = "like-btn";
+likeBtn.dataset.postId = postId;
+likeBtn.dataset.liked = "false";
+likeBtn.innerHTML = '♡ <small>0</small>';
 
-        likeBtn.onclick = () => window.darLike(likeBtn);
+likeBtn.onclick = () => window.darLike(likeBtn);
 
-        // BOTÓN COMENTARIOS
-        const commentBtn = document.createElement("button");
-        commentBtn.className = "comment-btn";
-        commentBtn.dataset.postId = postId;
-        commentBtn.innerHTML = '💬 <small>0</small>';
+// BOTÓN COMENTARIOS
+const commentBtn = document.createElement("button");
+commentBtn.className = "comment-btn";
+commentBtn.dataset.postId = postId;
+commentBtn.innerHTML = '💬 <small>0</small>';
 
-        commentBtn.onclick = () => window.abrirComentarios(postId);
+commentBtn.onclick = () => window.abrirComentarios(postId);
 
-        // BOTÓN COMPARTIR
-        const shareBtn = document.createElement("button");
-        shareBtn.className = "share-btn";
-        shareBtn.innerHTML = '↗ <small>Compartir</small>';
+// BOTÓN COMPARTIR
+const shareBtn = document.createElement("button");
+shareBtn.className = "share-btn";
+shareBtn.innerHTML = '↗ <small>Compartir</small>';
 
-        shareBtn.onclick = () =>
-          window.compartirPublicacion(
-            postId,
-            datos.descripcion || "Video de NEXORA"
-          );
+shareBtn.onclick = () =>
+  window.compartirPublicacion(
+    postId,
+    datos.descripcion || "Video de NEXORA"
+  );
 
-        actions.append(likeBtn, commentBtn, shareBtn);
+// BOTÓN GUARDAR
+const saveBtn = document.createElement("button");
+saveBtn.className = "save-btn";
+saveBtn.dataset.postId = postId;
+saveBtn.innerHTML = '🔖 <small>Guardar</small>';
+
+saveBtn.onclick = () =>
+  window.alternarGuardado(postId, datos, saveBtn);
+
+actions.append(likeBtn, commentBtn, shareBtn, saveBtn);
+
 
         // INFORMACIÓN
         const info = document.createElement("div");
