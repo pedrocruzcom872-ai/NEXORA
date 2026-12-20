@@ -525,6 +525,15 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
     </div>
   </div>
 
+  <!-- GALERÍA DE PUBLICACIONES GUARDADAS -->
+<div class="galeria-perfil" id="galeriaGuardados" style="display: none;">
+  <h3>🔖 Guardados</h3>
+
+  <div id="guardadosPerfil" class="videos-perfil-grid">
+    <p class="mensaje-videos-perfil">Cargando guardados...</p>
+  </div>
+</div>
+
   <button id="botonSeguir" class="boton-perfil" style="display:none">Seguir</button>
   <button id="botonEditarPerfil" class="boton-perfil">✏️ Editar perfil</button>
 
@@ -892,6 +901,112 @@ resultado.forEach(documento => {
   }
 }
 
+// =====================================
+// CARGAR PUBLICACIONES GUARDADAS
+// =====================================
+
+async function cargarGuardadosPerfil(uid) {
+  const contenedor = document.getElementById("guardadosPerfil");
+
+  if (!contenedor) return;
+
+  contenedor.innerHTML = "Cargando guardados...";
+  publicacionesGuardadasPerfil = [];
+
+  try {
+    const referenciaGuardados = collection(
+      db,
+      "usuarios",
+      uid,
+      "guardados"
+    );
+
+    const resultadoGuardados = await getDocs(referenciaGuardados);
+
+    for (const documentoGuardado of resultadoGuardados.docs) {
+      const postId = documentoGuardado.id;
+
+      const publicacionRef = doc(db, "publicaciones", postId);
+      const publicacionSnap = await getDoc(publicacionRef);
+
+      if (!publicacionSnap.exists()) continue;
+
+      const datos = publicacionSnap.data();
+
+      const esFotoAudio =
+        datos.tipo === "foto_audio" &&
+        datos.fotoUrl &&
+        datos.audioUrl;
+
+      if (!datos.videoUrl && !esFotoAudio) continue;
+
+      publicacionesGuardadasPerfil.push({
+        id: postId,
+        datos: datos
+      });
+    }
+
+    contenedor.innerHTML = "";
+
+    if (publicacionesGuardadasPerfil.length === 0) {
+      contenedor.innerHTML =
+        '<p class="mensaje-videos-perfil">Todavía no tienes publicaciones guardadas.</p>';
+      return;
+    }
+
+    publicacionesGuardadasPerfil.forEach((publicacion, indice) => {
+      const datos = publicacion.datos;
+
+      const tarjeta = document.createElement("div");
+      tarjeta.className = "video-perfil-item";
+
+      if (datos.tipo === "foto_audio") {
+        const foto = document.createElement("img");
+        foto.src = datos.fotoUrl;
+        foto.alt = "Foto guardada con música";
+        foto.style.width = "100%";
+        foto.style.height = "100%";
+        foto.style.objectFit = "cover";
+
+        tarjeta.appendChild(foto);
+
+      } else if (datos.portadaUrl) {
+        const portada = document.createElement("img");
+        portada.src = datos.portadaUrl;
+        portada.alt = "Portada del video guardado";
+        portada.style.width = "100%";
+        portada.style.height = "100%";
+        portada.style.objectFit = "cover";
+
+        tarjeta.appendChild(portada);
+
+      } else {
+        const video = document.createElement("video");
+        video.src = datos.videoUrl;
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+
+        tarjeta.appendChild(video);
+      }
+
+      tarjeta.addEventListener("click", () => {
+        indiceGuardadoPerfil = indice;
+
+        window.abrirVideoPerfil(publicacion.id, datos);
+      });
+
+      contenedor.appendChild(tarjeta);
+    });
+
+  } catch (error) {
+    console.error("Error al cargar Guardados:", error);
+
+    contenedor.innerHTML =
+      '<p class="mensaje-videos-perfil">No se pudieron cargar los guardados.</p>';
+  }
+  }
+
 
 
 async function cargarFotoPerfilNexora(usuario) {
@@ -919,6 +1034,9 @@ let detenerLikesVideoPerfil = null;
 
 let publicacionesPerfil = [];
 let indicePublicacionPerfil = -1;
+
+let publicacionesGuardadasPerfil = [];
+let indiceGuardadoPerfil = -1;
 
 window.abrirVideoPerfil = function(postId, datos) {
   const reproductor = document.getElementById("reproductorPerfil");
@@ -2033,6 +2151,9 @@ window.abrirPerfil = async function() {
   await cargarFotoPerfilNexora(usuarioActual);
   await cargarContadores(usuarioActual.uid);
   await cargarVideosPerfil(usuarioActual.uid);
+
+  document.getElementById("galeriaGuardados").style.display = "block";
+await cargarGuardadosPerfil(usuarioActual.uid);
 };
 
 async function abrirPerfilUsuario(uid) {
