@@ -1462,8 +1462,8 @@ window.darLike = darLike;
 // GUARDAR Y QUITAR PUBLICACIONES
 // =====================================
 
-async function alternarGuardado(postId, datos, button) {
-  if (!usuarioActual || !postId || button.disabled) return;
+  async function alternarGuardado(postId, datos, button) {
+  if (!usuarioActual || !postId || button.dataset.procesando === "true") return;
 
   const uid = usuarioActual.uid;
 
@@ -1475,26 +1475,33 @@ async function alternarGuardado(postId, datos, button) {
     postId
   );
 
+  button.dataset.procesando = "true";
   button.disabled = true;
 
   try {
-    const resultado = await getDoc(referencia);
+    const guardadoActual = await getDoc(referencia);
 
-    if (resultado.exists()) {
+    if (guardadoActual.exists()) {
       await deleteDoc(referencia);
+
+      button.dataset.guardado = "false";
       button.innerHTML = '🔖 <small>Guardar</small>';
+
     } else {
       await setDoc(referencia, {
         postId: postId,
         createdAt: serverTimestamp()
       });
 
+      button.dataset.guardado = "true";
       button.innerHTML = '🔖 <small>Guardado</small>';
     }
+
   } catch (error) {
     console.error("Error en Guardados:", error);
     alert("No se pudo actualizar Guardados.");
   } finally {
+    button.dataset.procesando = "false";
     button.disabled = false;
   }
 }
@@ -2419,6 +2426,8 @@ escucharLikesEstaticos();
 // =====================================
 
 let detenerFeedPublicaciones = null;
+let detenerEscuchadorGuardados = null;
+let idsGuardadosActuales = new Set();
 let escuchadoresLikesDinamicos = [];
 
 
@@ -2432,6 +2441,39 @@ function escucharPublicaciones() {
   escuchadoresLikesDinamicos = [];
 
   const contenedor = document.getElementById("publicacionesDinamicas");
+
+  // ESCUCHAR GUARDADOS DEL USUARIO
+if (detenerEscuchadorGuardados) {
+  detenerEscuchadorGuardados();
+  detenerEscuchadorGuardados = null;
+}
+
+idsGuardadosActuales.clear();
+
+const uidGuardados = usuarioActual ? usuarioActual.uid : null;
+
+if (uidGuardados) {
+  detenerEscuchadorGuardados = onSnapshot(
+    collection(db, "usuarios", uidGuardados, "guardados"),
+    snapshotGuardados => {
+      idsGuardadosActuales = new Set(
+        snapshotGuardados.docs.map(docGuardado => docGuardado.id)
+      );
+
+      document.querySelectorAll(".save-btn").forEach(button => {
+        const estaGuardado = idsGuardadosActuales.has(
+          button.dataset.postId
+        );
+
+        button.dataset.guardado = estaGuardado ? "true" : "false";
+        button.innerHTML = estaGuardado
+          ? '🔖 <small>Guardado</small>'
+          : '🔖 <small>Guardar</small>';
+      });
+    },
+    error => console.error("Error escuchando Guardados:", error)
+  );
+}
 
   if (!contenedor) {
     console.error("No se encontró publicacionesDinamicas");
@@ -2542,7 +2584,12 @@ shareBtn.onclick = () =>
 const saveBtn = document.createElement("button");
 saveBtn.className = "save-btn";
 saveBtn.dataset.postId = postId;
-saveBtn.innerHTML = '🔖 <small>Guardar</small>';
+saveBtn.dataset.guardado =
+  idsGuardadosActuales.has(postId) ? "true" : "false";
+saveBtn.dataset.procesando = "false";
+saveBtn.innerHTML = idsGuardadosActuales.has(postId)
+  ? '🔖 <small>Guardado</small>'
+  : '🔖 <small>Guardar</small>';
 
 saveBtn.onclick = () =>
   window.alternarGuardado(postId, datos, saveBtn);
