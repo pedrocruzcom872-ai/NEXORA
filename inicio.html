@@ -878,6 +878,8 @@ resultado.forEach(documento => {
       }
 
       tarjeta.addEventListener("click", () => {
+  indiceGuardadoPerfil = -1;
+
   indicePublicacionPerfil = publicacionesPerfil.findIndex(
     publicacion => publicacion.id === documento.id
   );
@@ -991,10 +993,11 @@ async function cargarGuardadosPerfil(uid) {
       }
 
       tarjeta.addEventListener("click", () => {
-        indiceGuardadoPerfil = indice;
+  indicePublicacionPerfil = -1;
+  indiceGuardadoPerfil = indice;
 
-        window.abrirVideoPerfil(publicacion.id, datos);
-      });
+  window.abrirVideoPerfil(publicacion.id, datos);
+});
 
       contenedor.appendChild(tarjeta);
     });
@@ -1242,6 +1245,32 @@ window.cerrarReproductorPerfil = function() {
 };
 
 window.cambiarPublicacionPerfil = function(direccion) {
+
+  // SI ESTAMOS VIENDO GUARDADOS
+  if (indiceGuardadoPerfil !== -1) {
+    const nuevoIndice = indiceGuardadoPerfil + direccion;
+
+    if (
+      nuevoIndice < 0 ||
+      nuevoIndice >= publicacionesGuardadasPerfil.length
+    ) {
+      return;
+    }
+
+    indiceGuardadoPerfil = nuevoIndice;
+
+    const publicacion =
+      publicacionesGuardadasPerfil[indiceGuardadoPerfil];
+
+    window.abrirVideoPerfil(
+      publicacion.id,
+      publicacion.datos
+    );
+
+    return;
+  }
+
+  // SI ESTAMOS VIENDO VIDEOS NORMALES
   const nuevoIndice = indicePublicacionPerfil + direccion;
 
   if (
@@ -2164,6 +2193,8 @@ async function abrirPerfilUsuario(uid) {
   document.getElementById("panelRelaciones").classList.remove("visible");
 
   document.getElementById("profilePanel").classList.add("visible");
+
+  document.getElementById("galeriaGuardados").style.display = "none";
 
   document.getElementById("tituloPerfil").textContent = "Perfil";
   document.getElementById("botonSeguir").style.display = "block";
