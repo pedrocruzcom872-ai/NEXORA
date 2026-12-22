@@ -2188,6 +2188,8 @@ await cargarGuardadosPerfil(usuarioActual.uid);
 async function abrirPerfilUsuario(uid) {
   if (!uid || !usuarioActual) return;
 
+    detenerReproduccionFeed();
+
   document.getElementById("searchPanel").style.display = "none";
   document.getElementById("activityPanel").style.display = "none";
   document.getElementById("panelRelaciones").classList.remove("visible");
@@ -3029,9 +3031,20 @@ const vistaPreviaPortadaNexora =
   document.getElementById("vistaPreviaPortadaNexora");
 
 let archivoPortadaNexora = null;
+let urlTemporalPortada = null;
 
 selectorPortadaNexora.addEventListener("change", () => {
   const archivo = selectorPortadaNexora.files[0];
+
+  archivoPortadaNexora = null;
+
+  vistaPreviaPortadaNexora.removeAttribute("src");
+  vistaPreviaPortadaNexora.style.display = "none";
+
+  if (urlTemporalPortada) {
+    URL.revokeObjectURL(urlTemporalPortada);
+    urlTemporalPortada = null;
+  }
 
   if (!archivo) return;
 
@@ -3048,10 +3061,9 @@ selectorPortadaNexora.addEventListener("change", () => {
   }
 
   archivoPortadaNexora = archivo;
+  urlTemporalPortada = URL.createObjectURL(archivo);
 
-  const urlImagen = URL.createObjectURL(archivo);
-
-  vistaPreviaPortadaNexora.src = urlImagen;
+  vistaPreviaPortadaNexora.src = urlTemporalPortada;
   vistaPreviaPortadaNexora.style.display = "block";
 });
 
@@ -3077,55 +3089,90 @@ const estadoFotoAudioNexora =
 let archivoFotoAudioNexora = null;
 let archivoAudioNexora = null;
 
+let urlTemporalFotoAudio = null;
+let urlTemporalAudio = null;
+
 selectorFotoAudioNexora.addEventListener("change", () => {
   const archivo = selectorFotoAudioNexora.files[0];
+
+  archivoFotoAudioNexora = null;
+  vistaPreviaFotoAudioNexora.removeAttribute("src");
+  vistaPreviaFotoAudioNexora.style.display = "none";
+
+  if (urlTemporalFotoAudio) {
+    URL.revokeObjectURL(urlTemporalFotoAudio);
+    urlTemporalFotoAudio = null;
+  }
+
+  estadoFotoAudioNexora.textContent = "";
 
   if (!archivo) return;
 
   if (!archivo.type.startsWith("image/")) {
-    estadoFotoAudioNexora.textContent = "Selecciona una imagen válida.";
+    estadoFotoAudioNexora.textContent =
+      "Selecciona una imagen válida.";
     selectorFotoAudioNexora.value = "";
     return;
   }
 
   if (archivo.size > 10 * 1024 * 1024) {
-    estadoFotoAudioNexora.textContent = "La foto no puede superar los 10 MB.";
+    estadoFotoAudioNexora.textContent =
+      "La foto no puede superar los 10 MB.";
     selectorFotoAudioNexora.value = "";
     return;
   }
 
   archivoFotoAudioNexora = archivo;
+  urlTemporalFotoAudio = URL.createObjectURL(archivo);
 
-  vistaPreviaFotoAudioNexora.src = URL.createObjectURL(archivo);
+  vistaPreviaFotoAudioNexora.src = urlTemporalFotoAudio;
   vistaPreviaFotoAudioNexora.style.display = "block";
 
-  estadoFotoAudioNexora.textContent = "Foto seleccionada correctamente.";
+  estadoFotoAudioNexora.textContent =
+    "Foto seleccionada correctamente.";
 });
 
 selectorAudioNexora.addEventListener("change", () => {
   const archivo = selectorAudioNexora.files[0];
 
+  archivoAudioNexora = null;
+  vistaPreviaAudioNexora.pause();
+  vistaPreviaAudioNexora.removeAttribute("src");
+  vistaPreviaAudioNexora.load();
+  vistaPreviaAudioNexora.style.display = "none";
+
+  if (urlTemporalAudio) {
+    URL.revokeObjectURL(urlTemporalAudio);
+    urlTemporalAudio = null;
+  }
+
+  estadoFotoAudioNexora.textContent = "";
+
   if (!archivo) return;
 
   if (!archivo.type.startsWith("audio/")) {
-    estadoFotoAudioNexora.textContent = "Selecciona un archivo de audio válido.";
+    estadoFotoAudioNexora.textContent =
+      "Selecciona un archivo de audio válido.";
     selectorAudioNexora.value = "";
     return;
   }
 
   if (archivo.size > 20 * 1024 * 1024) {
-    estadoFotoAudioNexora.textContent = "El audio no puede superar los 20 MB.";
+    estadoFotoAudioNexora.textContent =
+      "El audio no puede superar los 20 MB.";
     selectorAudioNexora.value = "";
     return;
   }
 
   archivoAudioNexora = archivo;
+  urlTemporalAudio = URL.createObjectURL(archivo);
 
-  vistaPreviaAudioNexora.src = URL.createObjectURL(archivo);
+  vistaPreviaAudioNexora.src = urlTemporalAudio;
   vistaPreviaAudioNexora.style.display = "block";
   vistaPreviaAudioNexora.load();
 
-  estadoFotoAudioNexora.textContent = "Audio seleccionado correctamente.";
+  estadoFotoAudioNexora.textContent =
+    "Audio seleccionado correctamente.";
 });
 
 // =====================================
@@ -3255,12 +3302,17 @@ await addDoc(collection(db, "publicaciones"), {
     selectorVideoNexora.value = "";
     document.getElementById("descripcionVideoNexora").value = "";
 
-    // LIMPIAR PORTADA
-selectorPortadaNexora.value = "";
-archivoPortadaNexora = null;
+        // LIMPIAR PORTADA
+    if (urlTemporalPortada) {
+      URL.revokeObjectURL(urlTemporalPortada);
+      urlTemporalPortada = null;
+    }
 
-vistaPreviaPortadaNexora.removeAttribute("src");
-vistaPreviaPortadaNexora.style.display = "none";
+    selectorPortadaNexora.value = "";
+    archivoPortadaNexora = null;
+
+    vistaPreviaPortadaNexora.removeAttribute("src");
+    vistaPreviaPortadaNexora.style.display = "none";
 
     vistaPreviaNexora.pause();
     vistaPreviaNexora.removeAttribute("src");
@@ -3390,6 +3442,16 @@ console.log("TAMAÑO:", archivoFotoAudioNexora?.size);
       "¡Foto con música publicada correctamente!";
 
     // LIMPIAR CAMPOS
+
+    if (urlTemporalFotoAudio) {
+  URL.revokeObjectURL(urlTemporalFotoAudio);
+  urlTemporalFotoAudio = null;
+}
+
+if (urlTemporalAudio) {
+  URL.revokeObjectURL(urlTemporalAudio);
+  urlTemporalAudio = null;
+}
 
     selectorFotoAudioNexora.value = "";
     selectorAudioNexora.value = "";
