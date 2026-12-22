@@ -3221,18 +3221,27 @@ try {
     
     etapaSubida = "Subiendo video a Cloudinary";
 
-        const respuestaCloudinary = await fetch(
-      "https://api.cloudinary.com/v1_1/i7ca57tz/video/upload",
-      {
-        method: "POST",
-        body: datosVideo
-      }
-    );
+            let respuestaCloudinary;
+
+    try {
+      respuestaCloudinary = await fetch(
+        "https://api.cloudinary.com/v1_1/i7ca57tz/video/upload",
+        {
+          method: "POST",
+          body: datosVideo
+        }
+      );
+    } catch (error) {
+      console.error("ERROR DE CONEXIÓN CON CLOUDINARY:", error);
+      throw error;
+    }
 
     console.log("ESTADO CLOUDINARY:", respuestaCloudinary.status);
 
     const resultadoCloudinary = await respuestaCloudinary.json();
 
+    console.log("DETALLES CLOUDINARY:", resultadoCloudinary);
+    console.log("ESTADO HTTP:", respuestaCloudinary.status);
     console.log("RESPUESTA CLOUDINARY:", resultadoCloudinary);
 
     if (!respuestaCloudinary.ok) {
