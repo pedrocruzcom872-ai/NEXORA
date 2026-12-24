@@ -263,6 +263,21 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
     style="width:100%;min-height:90px;margin-top:18px;padding:12px;background:#191919;color:white;border:1px solid #333;border-radius:10px"
   ></textarea>
 
+  <div style="margin-top:18px">
+  <label for="privacidadVideoNexora" style="display:block;color:#fff;margin-bottom:8px">
+    🔒 Privacidad del video
+  </label>
+
+  <select
+    id="privacidadVideoNexora"
+    style="width:100%;padding:12px;background:#151515;color:#fff;border:1px solid #00e5ff;border-radius:10px"
+  >
+    <option value="publico" selected>Público</option>
+    <option value="seguidores">Seguidores</option>
+    <option value="solo_yo">Solo yo</option>
+  </select>
+  </div>
+
   <button
     id="publicarVideoNexora"
     onclick="publicarVideoNexora()"
@@ -315,6 +330,21 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
     controls
     style="display:none;width:100%;margin-top:15px"
   ></audio>
+
+  <div style="margin-top:18px">
+  <label for="privacidadFotoAudioNexora" style="display:block;color:#fff;margin-bottom:8px">
+    🔒 Privacidad de la foto
+  </label>
+
+  <select
+    id="privacidadFotoAudioNexora"
+    style="width:100%;padding:12px;background:#151515;color:#fff;border:1px solid #00e5ff;border-radius:10px"
+  >
+    <option value="publico" selected>Público</option>
+    <option value="seguidores">Seguidores</option>
+    <option value="solo_yo">Solo yo</option>
+  </select>
+  </div>
 
   <button
     id="publicarFotoAudioNexora"
@@ -3299,7 +3329,8 @@ await addDoc(collection(db, "publicaciones"), {
   portadaUrl: urlPortada,
   descripcion: descripcion,
   createdAt: serverTimestamp(),
-  tipo: "video"
+  tipo: "video",
+  privacidad: document.getElementById("privacidadVideoNexora").value
 });
 
     // CONFIRMAR PUBLICACIÓN
@@ -3439,13 +3470,14 @@ console.log("TAMAÑO:", archivoFotoAudioNexora?.size);
     etapa = "Guardando publicación en Firebase";
 
     await addDoc(collection(db, "publicaciones"), {
-      uid: usuarioActual.uid,
-      tipo: "foto_audio",
-      fotoUrl: fotoUrl,
-      audioUrl: audioUrl,
-      descripcion: descripcion,
-      createdAt: serverTimestamp()
-    });
+  uid: usuarioActual.uid,
+  tipo: "foto_audio",
+  fotoUrl: fotoUrl,
+  audioUrl: audioUrl,
+  descripcion: descripcion,
+  createdAt: serverTimestamp(),
+  privacidad: document.getElementById("privacidadFotoAudioNexora").value
+});
 
     estadoFotoAudioNexora.textContent =
       "¡Foto con música publicada correctamente!";
