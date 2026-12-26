@@ -2616,9 +2616,11 @@ let escuchadoresLikesDinamicos = [];
 
 
 
-function escucharPublicaciones() {
+
+async function escucharPublicaciones() {
   if (detenerFeedPublicaciones) {
     detenerFeedPublicaciones();
+    detenerFeedPublicaciones = null;
   }
 
   escuchadoresLikesDinamicos.forEach(detener => detener());
@@ -2626,22 +2628,66 @@ function escucharPublicaciones() {
 
   const contenedor = document.getElementById("publicacionesDinamicas");
 
+  if (!contenedor) {
+    console.error("No se encontró publicacionesDinamicas");
+    return;
+  }
+
+  // =====================================
+  // NEXORA CONTROL - CARGAR SEGUIDOS
+  // =====================================
+
+  const uidActual = usuarioActual ? usuarioActual.uid : null;
+  const usuariosSeguidos = new Set();
+
+  if (!uidActual) return;
+
+  usuariosSeguidos.add(uidActual);
+
+  try {
+    const consultaSeguimientos = query(
+      collection(db, "seguimientos"),
+      where("seguidorUid", "==", uidActual)
+    );
+
+    const resultadoSeguimientos = await getDocs(
+      consultaSeguimientos
+    );
+
+    resultadoSeguimientos.forEach(seguimiento => {
+      const datosSeguimiento = seguimiento.data();
+
+      if (datosSeguimiento.seguidoUid) {
+        usuariosSeguidos.add(datosSeguimiento.seguidoUid);
+      }
+    });
+
+  } catch (error) {
+    console.error(
+      "Error cargando usuarios seguidos:",
+      error
+    );
+  }
+
+  // =====================================
   // ESCUCHAR GUARDADOS DEL USUARIO
-if (detenerEscuchadorGuardados) {
-  detenerEscuchadorGuardados();
-  detenerEscuchadorGuardados = null;
-}
+  // =====================================
 
-idsGuardadosActuales.clear();
+  if (detenerEscuchadorGuardados) {
+    detenerEscuchadorGuardados();
+    detenerEscuchadorGuardados = null;
+  }
 
-const uidGuardados = usuarioActual ? usuarioActual.uid : null;
+  idsGuardadosActuales.clear();
 
-if (uidGuardados) {
   detenerEscuchadorGuardados = onSnapshot(
-    collection(db, "usuarios", uidGuardados, "guardados"),
+    collection(db, "usuarios", uidActual, "guardados"),
     snapshotGuardados => {
+
       idsGuardadosActuales = new Set(
-        snapshotGuardados.docs.map(docGuardado => docGuardado.id)
+        snapshotGuardados.docs.map(
+          docGuardado => docGuardado.id
+        )
       );
 
       document.querySelectorAll(".save-btn").forEach(button => {
@@ -2649,20 +2695,23 @@ if (uidGuardados) {
           button.dataset.postId
         );
 
-        button.dataset.guardado = estaGuardado ? "true" : "false";
+        button.dataset.guardado =
+          estaGuardado ? "true" : "false";
+
         button.innerHTML = estaGuardado
           ? '🔖 <small>Guardado</small>'
           : '🔖 <small>Guardar</small>';
       });
     },
-    error => console.error("Error escuchando Guardados:", error)
+    error => console.error(
+      "Error escuchando Guardados:",
+      error
+    )
   );
-}
 
-  if (!contenedor) {
-    console.error("No se encontró publicacionesDinamicas");
-    return;
-  }
+  // =====================================
+  // ESCUCHAR PUBLICACIONES
+  // =====================================
 
   const consultaPublicaciones = query(
     collection(db, "publicaciones"),
@@ -2678,17 +2727,44 @@ if (uidGuardados) {
 
       contenedor.innerHTML = "";
 
+      let publicacionesVisibles = 0;
+
       snapshot.forEach(publicacion => {
         const datos = publicacion.data();
         const postId = publicacion.id;
 
         if (
           (!datos.videoUrl &&
-            !(datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl))
+            !(datos.tipo === "foto_audio" &&
+              datos.fotoUrl &&
+              datos.audioUrl))
           || !datos.uid
         ) {
           return;
         }
+
+        // =====================================
+        // NEXORA CONTROL - FILTRAR PRIVACIDAD
+        // =====================================
+
+        const privacidad = datos.privacidad || "publico";
+
+        const esPropia = datos.uid === uidActual;
+
+        const esSeguidor =
+          usuariosSeguidos.has(datos.uid);
+
+        const puedeVer =
+          privacidad === "publico" ||
+          esPropia ||
+          (
+            privacidad === "seguidores" &&
+            esSeguidor
+          );
+
+        if (!puedeVer) return;
+
+        publicacionesVisibles++;
 
         // CONTENEDOR DE PUBLICACIÓN
         const post = document.createElement("section");
@@ -2708,78 +2784,87 @@ if (uidGuardados) {
 
           medio.onclick = () => {
 
-  if (!medio.paused) {
-    medio.pause();
-    medio.muted = true;
-    medio.dataset.pausadoPorUsuario = "true";
-    return;
-  }
+            if (!medio.paused) {
+              medio.pause();
+              medio.muted = true;
+              medio.dataset.pausadoPorUsuario = "true";
+              return;
+            }
 
-  medio.dataset.pausadoPorUsuario = "false";
-  audioVideosActivado = true;
-  medio.muted = false;
+            medio.dataset.pausadoPorUsuario = "false";
+            audioVideosActivado = true;
+            medio.muted = false;
 
-  medio.play().catch(error => {
-    console.warn("NEXORA: No se pudo activar el sonido:", error);
-  });
+            medio.play().catch(error => {
+              console.warn(
+                "NEXORA: No se pudo activar el sonido:",
+                error
+              );
+            });
 
-};
+          };
 
         } else {
           medio = document.createElement("img");
           medio.src = datos.fotoUrl;
           medio.className = "foto-real";
-medio.alt = "Publicación de NEXORA";
+          medio.alt = "Publicación de NEXORA";
         }
 
         // ACCIONES
         const actions = document.createElement("div");
-actions.className = "actions";
+        actions.className = "actions";
 
         // BOTÓN LIKE
-const likeBtn = document.createElement("button");
-likeBtn.className = "like-btn";
-likeBtn.dataset.postId = postId;
-likeBtn.dataset.liked = "false";
-likeBtn.innerHTML = '♡ <small>0</small>';
+        const likeBtn = document.createElement("button");
+        likeBtn.className = "like-btn";
+        likeBtn.dataset.postId = postId;
+        likeBtn.dataset.liked = "false";
+        likeBtn.innerHTML = '♡ <small>0</small>';
 
-likeBtn.onclick = () => window.darLike(likeBtn);
+        likeBtn.onclick = () => window.darLike(likeBtn);
 
-// BOTÓN COMENTARIOS
-const commentBtn = document.createElement("button");
-commentBtn.className = "comment-btn";
-commentBtn.dataset.postId = postId;
-commentBtn.innerHTML = '💬 <small>0</small>';
+        // BOTÓN COMENTARIOS
+        const commentBtn = document.createElement("button");
+        commentBtn.className = "comment-btn";
+        commentBtn.dataset.postId = postId;
+        commentBtn.innerHTML = '💬 <small>0</small>';
 
-commentBtn.onclick = () => window.abrirComentarios(postId);
+        commentBtn.onclick = () =>
+          window.abrirComentarios(postId);
 
-// BOTÓN COMPARTIR
-const shareBtn = document.createElement("button");
-shareBtn.className = "share-btn";
-shareBtn.innerHTML = '↗ <small>Compartir</small>';
+        // BOTÓN COMPARTIR
+        const shareBtn = document.createElement("button");
+        shareBtn.className = "share-btn";
+        shareBtn.innerHTML = '↗ <small>Compartir</small>';
 
-shareBtn.onclick = () =>
-  window.compartirPublicacion(
-    postId,
-    datos.descripcion || "Video de NEXORA"
-  );
+        shareBtn.onclick = () =>
+          window.compartirPublicacion(
+            postId,
+            datos.descripcion || "Video de NEXORA"
+          );
 
-// BOTÓN GUARDAR
-const saveBtn = document.createElement("button");
-saveBtn.className = "save-btn";
-saveBtn.dataset.postId = postId;
-saveBtn.dataset.guardado =
-  idsGuardadosActuales.has(postId) ? "true" : "false";
-saveBtn.dataset.procesando = "false";
-saveBtn.innerHTML = idsGuardadosActuales.has(postId)
-  ? '🔖 <small>Guardado</small>'
-  : '🔖 <small>Guardar</small>';
+        // BOTÓN GUARDAR
+        const saveBtn = document.createElement("button");
+        saveBtn.className = "save-btn";
+        saveBtn.dataset.postId = postId;
+        saveBtn.dataset.guardado =
+          idsGuardadosActuales.has(postId) ? "true" : "false";
+        saveBtn.dataset.procesando = "false";
 
-saveBtn.onclick = () =>
-  window.alternarGuardado(postId, datos, saveBtn);
+        saveBtn.innerHTML = idsGuardadosActuales.has(postId)
+          ? '🔖 <small>Guardado</small>'
+          : '🔖 <small>Guardar</small>';
 
-actions.append(likeBtn, commentBtn, shareBtn, saveBtn);
+        saveBtn.onclick = () =>
+          window.alternarGuardado(postId, datos, saveBtn);
 
+        actions.append(
+          likeBtn,
+          commentBtn,
+          shareBtn,
+          saveBtn
+        );
 
         // INFORMACIÓN
         const info = document.createElement("div");
@@ -2799,16 +2884,19 @@ actions.append(likeBtn, commentBtn, shareBtn, saveBtn);
         // AUDIO PARA FOTO CON MÚSICA
         if (datos.tipo === "foto_audio" && datos.audioUrl) {
           const audio = document.createElement("audio");
-audio.src = datos.audioUrl;
-audio.preload = "none";
-audio.controls = false;
-audio.style.display = "none";
-audio.className = "audio-publicacion";
+          audio.src = datos.audioUrl;
+          audio.preload = "none";
+          audio.controls = false;
+          audio.style.display = "none";
+          audio.className = "audio-publicacion";
 
           medio.onclick = () => {
             if (audio.paused) {
               audio.play().catch(error =>
-                console.warn("No se pudo reproducir el audio:", error)
+                console.warn(
+                  "No se pudo reproducir el audio:",
+                  error
+                )
               );
             } else {
               audio.pause();
@@ -2832,7 +2920,9 @@ audio.className = "audio-publicacion";
           .then(perfil => {
             if (perfil.exists()) {
               nombre.textContent =
-                "@" + (perfil.data().nombreUsuario || "usuario");
+                "@" + (
+                  perfil.data().nombreUsuario || "usuario"
+                );
             }
           })
           .catch(error =>
@@ -2844,9 +2934,12 @@ audio.className = "audio-publicacion";
           collection(db, "publicaciones", postId, "likes"),
           resultado => {
             const miLike = usuarioActual &&
-              resultado.docs.some(like => like.id === usuarioActual.uid);
+              resultado.docs.some(
+                like => like.id === usuarioActual.uid
+              );
 
-            likeBtn.dataset.liked = miLike ? "true" : "false";
+            likeBtn.dataset.liked =
+              miLike ? "true" : "false";
 
             likeBtn.innerHTML =
               (miLike ? "♥ " : "♡ ") +
@@ -2858,9 +2951,16 @@ audio.className = "audio-publicacion";
         escuchadoresLikesDinamicos.push(detenerLike);
       });
 
-      console.log("Feed actualizado:", snapshot.size);
+      console.log(
+        "Feed actualizado:",
+        publicacionesVisibles,
+        "publicaciones visibles"
+      );
     },
-    error => console.error("Error escuchando publicaciones:", error)
+    error => console.error(
+      "Error escuchando publicaciones:",
+      error
+    )
   );
 }
 
