@@ -826,53 +826,136 @@ document.getElementById("nombrePerfil").textContent =
 // =====================================
 
 
+
 async function cargarVideosPerfil(uid) {
   const contenedor = document.getElementById("videosPerfil");
 
   if (!contenedor) return;
 
-  contenedor.innerHTML = "Cargando videos...";
+  contenedor.innerHTML = "Cargando publicaciones...";
 
   try {
-    const consulta = query(
-      collection(db, "publicaciones"),
-      where("uid", "==", uid)
-    );
+    const uidActual = usuarioActual ? usuarioActual.uid : null;
 
-    const resultado = await getDocs(consulta);
+    if (!uidActual) return;
 
-    contenedor.innerHTML = "";
+    let documentos = [];
+
+    // =====================================
+    // NEXORA CONTROL - PUBLICACIONES PROPIAS
+    // =====================================
+
+    if (uidActual === uid) {
+      const consultaPropias = query(
+        collection(db, "publicaciones"),
+        where("uid", "==", uid)
+      );
+
+      const resultadoPropias = await getDocs(consultaPropias);
+
+      documentos = resultadoPropias.docs;
+
+    } else {
+
+      // =====================================
+      // NEXORA CONTROL - PUBLICACIONES PÚBLICAS
+      // =====================================
+
+      const consultaPublicas = query(
+        collection(db, "publicaciones"),
+        where("uid", "==", uid),
+        where("privacidad", "==", "publico")
+      );
+
+      const resultadoPublicas = await getDocs(consultaPublicas);
+
+      documentos = [...resultadoPublicas.docs];
+
+      // =====================================
+      // NEXORA CONTROL - COMPROBAR SEGUIMIENTO
+      // =====================================
+
+      const idSeguimiento = uidActual + "_" + uid;
+
+      const seguimiento = await getDoc(
+        doc(db, "seguimientos", idSeguimiento)
+      );
+
+      if (seguimiento.exists()) {
+
+        const consultaSeguidores = query(
+          collection(db, "publicaciones"),
+          where("uid", "==", uid),
+          where("privacidad", "==", "seguidores")
+        );
+
+        const resultadoSeguidores = await getDocs(
+          consultaSeguidores
+        );
+
+        documentos.push(...resultadoSeguidores.docs);
+      }
+    }
+
+    // =====================================
+    // ORDENAR Y ELIMINAR DUPLICADOS
+    // =====================================
+
+    const publicacionesUnicas = new Map();
+
+    documentos.forEach(documento => {
+      publicacionesUnicas.set(documento.id, documento);
+    });
+
+    documentos = Array.from(publicacionesUnicas.values());
+
+    documentos.sort((a, b) => {
+      const fechaA = a.data().createdAt?.toMillis?.() || 0;
+      const fechaB = b.data().createdAt?.toMillis?.() || 0;
+
+      return fechaB - fechaA;
+    });
 
     publicacionesPerfil = [];
 
-resultado.forEach(documento => {
-  const datos = documento.data();
+    // =====================================
+    // PREPARAR PUBLICACIONES DEL PERFIL
+    // =====================================
 
-  const esFotoAudio =
-    datos.tipo === "foto_audio" && datos.fotoUrl && datos.audioUrl;
+    documentos.forEach(documento => {
+      const datos = documento.data();
 
-  if (datos.videoUrl || esFotoAudio) {
-    publicacionesPerfil.push({
-      id: documento.id,
-      datos: datos
+      const esFotoAudio =
+        datos.tipo === "foto_audio" &&
+        datos.fotoUrl &&
+        datos.audioUrl;
+
+      if (datos.videoUrl || esFotoAudio) {
+        publicacionesPerfil.push({
+          id: documento.id,
+          datos: datos
+        });
+      }
     });
-  }
-});
 
-    
-    if (resultado.empty) {
+    contenedor.innerHTML = "";
+
+    if (!publicacionesPerfil.length) {
       contenedor.innerHTML =
         '<p class="mensaje-videos-perfil">Todavía no hay publicaciones.</p>';
       return;
     }
 
-    resultado.forEach(documento => {
-      const datos = documento.data();
+    // =====================================
+    // MOSTRAR PUBLICACIONES
+    // =====================================
+
+    publicacionesPerfil.forEach(publicacion => {
+      const datos = publicacion.datos;
+      const postId = publicacion.id;
 
       const esFotoAudio =
         datos.tipo === "foto_audio" && datos.fotoUrl;
-
-      if (!datos.videoUrl && !esFotoAudio) return;
 
       const tarjeta = document.createElement("div");
       tarjeta.className = "video-perfil-item";
@@ -908,34 +991,34 @@ resultado.forEach(documento => {
       }
 
       tarjeta.addEventListener("click", () => {
-  indiceGuardadoPerfil = -1;
+        indiceGuardadoPerfil = -1;
 
-  indicePublicacionPerfil = publicacionesPerfil.findIndex(
-    publicacion => publicacion.id === documento.id
-  );
+        indicePublicacionPerfil = publicacionesPerfil.findIndex(
+          elemento => elemento.id === postId
+        );
 
-  window.abrirVideoPerfil(documento.id, datos);
-});
+        window.abrirVideoPerfil(postId, datos);
+      });
 
       contenedor.appendChild(tarjeta);
     });
 
-    if (!contenedor.children.length) {
-      contenedor.innerHTML =
-        '<p class="mensaje-videos-perfil">Todavía no hay publicaciones.</p>';
-    }
-
   } catch (error) {
-    console.error("Error al cargar videos del perfil:", error);
+    console.error(
+      "Error al cargar publicaciones del perfil:",
+      error
+    );
 
     contenedor.innerHTML =
       '<p class="mensaje-videos-perfil">No se pudieron cargar las publicaciones.</p>';
   }
 }
 
+
 // =====================================
 // CARGAR PUBLICACIONES GUARDADAS
 // =====================================
+
 
 async function cargarGuardadosPerfil(uid) {
   const contenedor = document.getElementById("guardadosPerfil");
@@ -946,43 +1029,74 @@ async function cargarGuardadosPerfil(uid) {
   publicacionesGuardadasPerfil = [];
 
   try {
+    const uidActual = usuarioActual ? usuarioActual.uid : null;
+
+    // LOS GUARDADOS SON PRIVADOS DE CADA USUARIO
+    if (!uidActual || uidActual !== uid) {
+      contenedor.innerHTML =
+        '<p class="mensaje-videos-perfil">No tienes acceso a estos guardados.</p>';
+      return;
+    }
+
     const referenciaGuardados = collection(
       db,
       "usuarios",
-      uid,
+      uidActual,
       "guardados"
     );
 
-    const resultadoGuardados = await getDocs(referenciaGuardados);
+    const resultadoGuardados = await getDocs(
+      referenciaGuardados
+    );
 
     for (const documentoGuardado of resultadoGuardados.docs) {
       const postId = documentoGuardado.id;
 
-      const publicacionRef = doc(db, "publicaciones", postId);
-      const publicacionSnap = await getDoc(publicacionRef);
+      try {
+        const publicacionRef = doc(
+          db,
+          "publicaciones",
+          postId
+        );
 
-      if (!publicacionSnap.exists()) continue;
+        const publicacionSnap = await getDoc(
+          publicacionRef
+        );
 
-      const datos = publicacionSnap.data();
+        // OMITIR SI YA NO EXISTE O NO HAY ACCESO
+        if (!publicacionSnap.exists()) continue;
 
-      const esFotoAudio =
-        datos.tipo === "foto_audio" &&
-        datos.fotoUrl &&
-        datos.audioUrl;
+        const datos = publicacionSnap.data();
 
-      if (!datos.videoUrl && !esFotoAudio) continue;
+        const esFotoAudio =
+          datos.tipo === "foto_audio" &&
+          datos.fotoUrl &&
+          datos.audioUrl;
 
-      publicacionesGuardadasPerfil.push({
-        id: postId,
-        datos: datos
-      });
+        if (!datos.videoUrl && !esFotoAudio) continue;
+
+        publicacionesGuardadasPerfil.push({
+          id: postId,
+          datos: datos
+        });
+
+      } catch (error) {
+        console.warn(
+          "No se pudo acceder al guardado:",
+          postId,
+          error
+        );
+
+        // CONTINUAR CON EL SIGUIENTE GUARDADO
+        continue;
+      }
     }
 
     contenedor.innerHTML = "";
 
     if (publicacionesGuardadasPerfil.length === 0) {
       contenedor.innerHTML =
-        '<p class="mensaje-videos-perfil">Todavía no tienes publicaciones guardadas.</p>';
+        '<p class="mensaje-videos-perfil">Todavía no tienes publicaciones guardadas disponibles.</p>';
       return;
     }
 
@@ -1023,11 +1137,14 @@ async function cargarGuardadosPerfil(uid) {
       }
 
       tarjeta.addEventListener("click", () => {
-  indicePublicacionPerfil = -1;
-  indiceGuardadoPerfil = indice;
+        indicePublicacionPerfil = -1;
+        indiceGuardadoPerfil = indice;
 
-  window.abrirVideoPerfil(publicacion.id, datos);
-});
+        window.abrirVideoPerfil(
+          publicacion.id,
+          datos
+        );
+      });
 
       contenedor.appendChild(tarjeta);
     });
@@ -1038,7 +1155,8 @@ async function cargarGuardadosPerfil(uid) {
     contenedor.innerHTML =
       '<p class="mensaje-videos-perfil">No se pudieron cargar los guardados.</p>';
   }
-  }
+}
+
 
 
 
@@ -2617,6 +2735,7 @@ let escuchadoresLikesDinamicos = [];
 
 
 
+
 async function escucharPublicaciones() {
   if (detenerFeedPublicaciones) {
     detenerFeedPublicaciones();
@@ -2633,16 +2752,15 @@ async function escucharPublicaciones() {
     return;
   }
 
+  const uidActual = usuarioActual ? usuarioActual.uid : null;
+
+  if (!uidActual) return;
+
   // =====================================
   // NEXORA CONTROL - CARGAR SEGUIDOS
   // =====================================
 
-  const uidActual = usuarioActual ? usuarioActual.uid : null;
   const usuariosSeguidos = new Set();
-
-  if (!uidActual) return;
-
-  usuariosSeguidos.add(uidActual);
 
   try {
     const consultaSeguimientos = query(
@@ -2663,10 +2781,7 @@ async function escucharPublicaciones() {
     });
 
   } catch (error) {
-    console.error(
-      "Error cargando usuarios seguidos:",
-      error
-    );
+    console.error("Error cargando usuarios seguidos:", error);
   }
 
   // =====================================
@@ -2703,266 +2818,369 @@ async function escucharPublicaciones() {
           : '🔖 <small>Guardar</small>';
       });
     },
-    error => console.error(
-      "Error escuchando Guardados:",
-      error
-    )
+    error => console.error("Error escuchando Guardados:", error)
   );
 
   // =====================================
-  // ESCUCHAR PUBLICACIONES
+  // NEXORA CONTROL - CONSULTAS SEPARADAS
   // =====================================
 
-  const consultaPublicaciones = query(
-    collection(db, "publicaciones"),
-    orderBy("createdAt", "desc")
-  );
+  const fuentesPublicaciones = new Map();
+  const detenerConsultas = [];
 
-  detenerFeedPublicaciones = onSnapshot(
-    consultaPublicaciones,
-    snapshot => {
+  // =====================================
+  // ACTUALIZAR FEED
+  // =====================================
 
-      escuchadoresLikesDinamicos.forEach(detener => detener());
-      escuchadoresLikesDinamicos = [];
+  function actualizarFeedNexora() {
 
-      contenedor.innerHTML = "";
+    escuchadoresLikesDinamicos.forEach(detener => detener());
+    escuchadoresLikesDinamicos = [];
 
-      let publicacionesVisibles = 0;
+    contenedor.innerHTML = "";
 
-      snapshot.forEach(publicacion => {
-        const datos = publicacion.data();
-        const postId = publicacion.id;
+    const publicacionesUnicas = new Map();
 
-        if (
-          (!datos.videoUrl &&
-            !(datos.tipo === "foto_audio" &&
-              datos.fotoUrl &&
-              datos.audioUrl))
-          || !datos.uid
-        ) {
-          return;
-        }
-
-        // =====================================
-        // NEXORA CONTROL - FILTRAR PRIVACIDAD
-        // =====================================
-
-        const privacidad = datos.privacidad || "publico";
-
-        const esPropia = datos.uid === uidActual;
-
-        const esSeguidor =
-          usuariosSeguidos.has(datos.uid);
-
-        const puedeVer =
-          privacidad === "publico" ||
-          esPropia ||
-          (
-            privacidad === "seguidores" &&
-            esSeguidor
-          );
-
-        if (!puedeVer) return;
-
-        publicacionesVisibles++;
-
-        // CONTENEDOR DE PUBLICACIÓN
-        const post = document.createElement("section");
-        post.className = "post";
-
-        // MEDIO: VIDEO O FOTO
-        let medio;
-
-        if (datos.videoUrl) {
-          medio = document.createElement("video");
-          medio.src = datos.videoUrl;
-          medio.className = "video-real";
-          medio.loop = true;
-          medio.muted = false;
-          medio.playsInline = true;
-          medio.preload = "metadata";
-
-          medio.onclick = () => {
-
-            if (!medio.paused) {
-              medio.pause();
-              medio.muted = true;
-              medio.dataset.pausadoPorUsuario = "true";
-              return;
-            }
-
-            medio.dataset.pausadoPorUsuario = "false";
-            audioVideosActivado = true;
-            medio.muted = false;
-
-            medio.play().catch(error => {
-              console.warn(
-                "NEXORA: No se pudo activar el sonido:",
-                error
-              );
-            });
-
-          };
-
-        } else {
-          medio = document.createElement("img");
-          medio.src = datos.fotoUrl;
-          medio.className = "foto-real";
-          medio.alt = "Publicación de NEXORA";
-        }
-
-        // ACCIONES
-        const actions = document.createElement("div");
-        actions.className = "actions";
-
-        // BOTÓN LIKE
-        const likeBtn = document.createElement("button");
-        likeBtn.className = "like-btn";
-        likeBtn.dataset.postId = postId;
-        likeBtn.dataset.liked = "false";
-        likeBtn.innerHTML = '♡ <small>0</small>';
-
-        likeBtn.onclick = () => window.darLike(likeBtn);
-
-        // BOTÓN COMENTARIOS
-        const commentBtn = document.createElement("button");
-        commentBtn.className = "comment-btn";
-        commentBtn.dataset.postId = postId;
-        commentBtn.innerHTML = '💬 <small>0</small>';
-
-        commentBtn.onclick = () =>
-          window.abrirComentarios(postId);
-
-        // BOTÓN COMPARTIR
-        const shareBtn = document.createElement("button");
-        shareBtn.className = "share-btn";
-        shareBtn.innerHTML = '↗ <small>Compartir</small>';
-
-        shareBtn.onclick = () =>
-          window.compartirPublicacion(
-            postId,
-            datos.descripcion || "Video de NEXORA"
-          );
-
-        // BOTÓN GUARDAR
-        const saveBtn = document.createElement("button");
-        saveBtn.className = "save-btn";
-        saveBtn.dataset.postId = postId;
-        saveBtn.dataset.guardado =
-          idsGuardadosActuales.has(postId) ? "true" : "false";
-        saveBtn.dataset.procesando = "false";
-
-        saveBtn.innerHTML = idsGuardadosActuales.has(postId)
-          ? '🔖 <small>Guardado</small>'
-          : '🔖 <small>Guardar</small>';
-
-        saveBtn.onclick = () =>
-          window.alternarGuardado(postId, datos, saveBtn);
-
-        actions.append(
-          likeBtn,
-          commentBtn,
-          shareBtn,
-          saveBtn
-        );
-
-        // INFORMACIÓN
-        const info = document.createElement("div");
-        info.className = "info";
-
-        const nombre = document.createElement("strong");
-        nombre.textContent = "@usuario";
-
-        const descripcion = document.createElement("p");
-        descripcion.textContent = datos.descripcion || "";
-
-        info.append(nombre, descripcion);
-
-        // AGREGAR PUBLICACIÓN
-        post.append(medio);
-
-        // AUDIO PARA FOTO CON MÚSICA
-        if (datos.tipo === "foto_audio" && datos.audioUrl) {
-          const audio = document.createElement("audio");
-          audio.src = datos.audioUrl;
-          audio.preload = "none";
-          audio.controls = false;
-          audio.style.display = "none";
-          audio.className = "audio-publicacion";
-
-          medio.onclick = () => {
-            if (audio.paused) {
-              audio.play().catch(error =>
-                console.warn(
-                  "No se pudo reproducir el audio:",
-                  error
-                )
-              );
-            } else {
-              audio.pause();
-            }
-          };
-
-          post.append(audio);
-        }
-
-        post.append(actions, info);
-        contenedor.appendChild(post);
-        observerAudioPublicaciones.observe(post);
-
-        // REPRODUCCIÓN AUTOMÁTICA DE VIDEOS VISIBLES
-        if (medio.tagName === "VIDEO") {
-          observer.observe(medio);
-        }
-
-        // CARGAR NOMBRE DEL AUTOR
-        getDoc(doc(db, "usuarios", datos.uid))
-          .then(perfil => {
-            if (perfil.exists()) {
-              nombre.textContent =
-                "@" + (
-                  perfil.data().nombreUsuario || "usuario"
-                );
-            }
-          })
-          .catch(error =>
-            console.error("Error cargando perfil:", error)
-          );
-
-        // ESCUCHAR LIKES
-        const detenerLike = onSnapshot(
-          collection(db, "publicaciones", postId, "likes"),
-          resultado => {
-            const miLike = usuarioActual &&
-              resultado.docs.some(
-                like => like.id === usuarioActual.uid
-              );
-
-            likeBtn.dataset.liked =
-              miLike ? "true" : "false";
-
-            likeBtn.innerHTML =
-              (miLike ? "♥ " : "♡ ") +
-              "<small>" + resultado.size + "</small>";
-          },
-          error => console.error("Error en likes:", error)
-        );
-
-        escuchadoresLikesDinamicos.push(detenerLike);
+    fuentesPublicaciones.forEach(documentos => {
+      documentos.forEach(publicacion => {
+        publicacionesUnicas.set(publicacion.id, publicacion);
       });
+    });
 
-      console.log(
-        "Feed actualizado:",
-        publicacionesVisibles,
-        "publicaciones visibles"
+    const publicacionesOrdenadas =
+      Array.from(publicacionesUnicas.values());
+
+    publicacionesOrdenadas.sort((a, b) => {
+      const fechaA = a.data().createdAt?.toMillis?.() || 0;
+      const fechaB = b.data().createdAt?.toMillis?.() || 0;
+
+      return fechaB - fechaA;
+    });
+
+    let publicacionesVisibles = 0;
+
+    publicacionesOrdenadas.forEach(publicacion => {
+
+      const datos = publicacion.data();
+      const postId = publicacion.id;
+
+      if (
+        (!datos.videoUrl &&
+          !(datos.tipo === "foto_audio" &&
+            datos.fotoUrl &&
+            datos.audioUrl))
+        || !datos.uid
+      ) {
+        return;
+      }
+
+      publicacionesVisibles++;
+
+      // =====================================
+      // CONTENEDOR DE PUBLICACIÓN
+      // =====================================
+
+      const post = document.createElement("section");
+      post.className = "post";
+
+      // =====================================
+      // MEDIO: VIDEO O FOTO
+      // =====================================
+
+      let medio;
+
+      if (datos.videoUrl) {
+        medio = document.createElement("video");
+        medio.src = datos.videoUrl;
+        medio.className = "video-real";
+        medio.loop = true;
+        medio.muted = false;
+        medio.playsInline = true;
+        medio.preload = "metadata";
+
+        medio.onclick = () => {
+
+          if (!medio.paused) {
+            medio.pause();
+            medio.muted = true;
+            medio.dataset.pausadoPorUsuario = "true";
+            return;
+          }
+
+          medio.dataset.pausadoPorUsuario = "false";
+          audioVideosActivado = true;
+          medio.muted = false;
+
+          medio.play().catch(error => {
+            console.warn(
+              "NEXORA: No se pudo activar el sonido:",
+              error
+            );
+          });
+        };
+
+      } else {
+        medio = document.createElement("img");
+        medio.src = datos.fotoUrl;
+        medio.className = "foto-real";
+        medio.alt = "Publicación de NEXORA";
+      }
+
+      // =====================================
+      // ACCIONES
+      // =====================================
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      // BOTÓN LIKE
+
+      const likeBtn = document.createElement("button");
+      likeBtn.className = "like-btn";
+      likeBtn.dataset.postId = postId;
+      likeBtn.dataset.liked = "false";
+      likeBtn.innerHTML = '♡ <small>0</small>';
+
+      likeBtn.onclick = () => window.darLike(likeBtn);
+
+      // BOTÓN COMENTARIOS
+
+      const commentBtn = document.createElement("button");
+      commentBtn.className = "comment-btn";
+      commentBtn.dataset.postId = postId;
+      commentBtn.innerHTML = '💬 <small>0</small>';
+
+      commentBtn.onclick = () =>
+        window.abrirComentarios(postId);
+
+      // BOTÓN COMPARTIR
+
+      const shareBtn = document.createElement("button");
+      shareBtn.className = "share-btn";
+      shareBtn.innerHTML = '↗ <small>Compartir</small>';
+
+      shareBtn.onclick = () =>
+        window.compartirPublicacion(
+          postId,
+          datos.descripcion || "Video de NEXORA"
+        );
+
+      // BOTÓN GUARDAR
+
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "save-btn";
+      saveBtn.dataset.postId = postId;
+
+      saveBtn.dataset.guardado =
+        idsGuardadosActuales.has(postId) ? "true" : "false";
+
+      saveBtn.dataset.procesando = "false";
+
+      saveBtn.innerHTML = idsGuardadosActuales.has(postId)
+        ? '🔖 <small>Guardado</small>'
+        : '🔖 <small>Guardar</small>';
+
+      saveBtn.onclick = () =>
+        window.alternarGuardado(postId, datos, saveBtn);
+
+      actions.append(
+        likeBtn,
+        commentBtn,
+        shareBtn,
+        saveBtn
       );
-    },
-    error => console.error(
-      "Error escuchando publicaciones:",
-      error
-    )
+
+      // =====================================
+      // INFORMACIÓN
+      // =====================================
+
+      const info = document.createElement("div");
+      info.className = "info";
+
+      const nombre = document.createElement("strong");
+      nombre.textContent = "@usuario";
+
+      const descripcion = document.createElement("p");
+      descripcion.textContent = datos.descripcion || "";
+
+      info.append(nombre, descripcion);
+
+      // =====================================
+      // AGREGAR PUBLICACIÓN
+      // =====================================
+
+      post.append(medio);
+
+      // AUDIO PARA FOTO CON MÚSICA
+
+      if (datos.tipo === "foto_audio" && datos.audioUrl) {
+        const audio = document.createElement("audio");
+        audio.src = datos.audioUrl;
+        audio.preload = "none";
+        audio.controls = false;
+        audio.style.display = "none";
+        audio.className = "audio-publicacion";
+
+        medio.onclick = () => {
+          if (audio.paused) {
+            audio.play().catch(error =>
+              console.warn(
+                "No se pudo reproducir el audio:",
+                error
+              )
+            );
+          } else {
+            audio.pause();
+          }
+        };
+
+        post.append(audio);
+      }
+
+      post.append(actions, info);
+      contenedor.appendChild(post);
+
+      observerAudioPublicaciones.observe(post);
+
+      // REPRODUCCIÓN AUTOMÁTICA DE VIDEOS VISIBLES
+
+      if (medio.tagName === "VIDEO") {
+        observer.observe(medio);
+      }
+
+      // =====================================
+      // CARGAR NOMBRE DEL AUTOR
+      // =====================================
+
+      getDoc(doc(db, "usuarios", datos.uid))
+        .then(perfil => {
+          if (perfil.exists()) {
+            nombre.textContent =
+              "@" + (
+                perfil.data().nombreUsuario || "usuario"
+              );
+          }
+        })
+        .catch(error =>
+          console.error("Error cargando perfil:", error)
+        );
+
+      // =====================================
+      // ESCUCHAR LIKES
+      // =====================================
+
+      const detenerLike = onSnapshot(
+        collection(db, "publicaciones", postId, "likes"),
+        resultado => {
+
+          const miLike = usuarioActual &&
+            resultado.docs.some(
+              like => like.id === usuarioActual.uid
+            );
+
+          likeBtn.dataset.liked =
+            miLike ? "true" : "false";
+
+          likeBtn.innerHTML =
+            (miLike ? "♥ " : "♡ ") +
+            "<small>" + resultado.size + "</small>";
+        },
+        error => console.error("Error en likes:", error)
+      );
+
+      escuchadoresLikesDinamicos.push(detenerLike);
+    });
+
+    console.log(
+      "Feed actualizado:",
+      publicacionesVisibles,
+      "publicaciones visibles"
+    );
+  }
+
+  // =====================================
+  // ESCUCHAR UNA CONSULTA
+  // =====================================
+
+  function escucharConsulta(nombre, consulta) {
+
+    const detener = onSnapshot(
+      consulta,
+      snapshot => {
+        fuentesPublicaciones.set(
+          nombre,
+          snapshot.docs
+        );
+
+        actualizarFeedNexora();
+      },
+      error => {
+        console.error(
+          "Error en consulta " + nombre + ":",
+          error
+        );
+      }
+    );
+
+    detenerConsultas.push(detener);
+  }
+
+  // =====================================
+  // 1. PUBLICACIONES PÚBLICAS
+  // =====================================
+
+  const consultaPublicas = query(
+    collection(db, "publicaciones"),
+    where("privacidad", "==", "publico")
   );
+
+  escucharConsulta("publicas", consultaPublicas);
+
+  // =====================================
+  // 2. TODAS LAS PUBLICACIONES PROPIAS
+  // INCLUYE SOLO_YO
+  // =====================================
+
+  const consultaPropias = query(
+    collection(db, "publicaciones"),
+    where("uid", "==", uidActual)
+  );
+
+  escucharConsulta("propias", consultaPropias);
+
+  // =====================================
+  // 3. PUBLICACIONES DE SEGUIDORES
+  // =====================================
+
+  usuariosSeguidos.forEach(uidSeguido => {
+
+    if (uidSeguido === uidActual) return;
+
+    const consultaSeguidores = query(
+      collection(db, "publicaciones"),
+      where("uid", "==", uidSeguido),
+      where("privacidad", "==", "seguidores")
+    );
+
+    escucharConsulta(
+      "seguidores_" + uidSeguido,
+      consultaSeguidores
+    );
+  });
+
+  // =====================================
+  // DETENER TODAS LAS CONSULTAS
+  // =====================================
+
+  detenerFeedPublicaciones = () => {
+
+    detenerConsultas.forEach(detener => detener());
+
+    escuchadoresLikesDinamicos.forEach(detener => detener());
+    escuchadoresLikesDinamicos = [];
+  };
 }
+
 
 
 async function probarVerificacionWorker(user) {
