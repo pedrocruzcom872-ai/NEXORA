@@ -226,6 +226,40 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   cursor:pointer;
 }
 
+  /* MENÚ DE CONFIGURACIÓN Y ACTIVIDAD */
+
+#menuPerfilNexora {
+  margin: 15px 0 25px;
+  padding: 18px;
+  background: #111;
+  border: 1px solid #292929;
+  border-radius: 14px;
+}
+
+#menuPerfilNexora h3 {
+  color: #00e5ff;
+  margin: 0 0 15px;
+  font-size: 18px;
+}
+
+#menuPerfilNexora button {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  margin-top: 8px;
+  text-align: left;
+  background: #1b1b1b;
+  color: white;
+  border: 1px solid #292929;
+  border-radius: 9px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#menuPerfilNexora button:active {
+  background: #263238;
+}
+
 
 /* SEGUIDORES */
 #panelRelaciones{display:none;position:fixed;inset:0;background:#080808;z-index:50;padding:22px;overflow-y:auto}
@@ -2918,6 +2952,20 @@ window.abrirMenuPerfil = function() {
 
   menu.style.display =
     menu.style.display === "none" ? "block" : "none";
+};
+
+  // =====================================
+// ABRIR SECCIONES DE CONFIGURACIÓN
+// =====================================
+
+window.abrirConfiguracionNexora = function(seccion) {
+  const menu = document.getElementById("menuPerfilNexora");
+
+  if (!menu) return;
+
+  menu.style.display = "none";
+
+  alert("Sección seleccionada: " + seccion);
 };
 
 async function actualizarBotonSeguir(uid) {
