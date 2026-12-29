@@ -66,24 +66,166 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 .resultado-datos strong{color:#00e5ff;display:block;margin-bottom:5px}
 .resultado-datos p{color:#aaa;font-size:13px;overflow-wrap:anywhere}
 
+
 /* PERFIL */
-.profile-panel{display:none;position:fixed;inset:0;z-index:20;background:#000;padding:25px 20px 90px;overflow-y:auto}
-.profile-panel.visible{display:block}
-.profile-header{margin-bottom:30px}
-.profile-avatar{width:100px;height:100px;border-radius:50%;background:#172b35;border:2px solid #00e5ff;display:flex;align-items:center;justify-content:center;font-size:35px;margin-bottom:15px;overflow:hidden}
-.profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-#iconoFotoPerfil{display:flex;align-items:center;justify-content:center}
-#nombrePerfil{overflow-wrap:anywhere}
-#biografiaPerfil{margin-top:10px;overflow-wrap:anywhere;color:#ddd}
-.profile-email{color:#aaa;margin-top:10px;overflow-wrap:anywhere}
-#formularioEditarPerfil input,#formularioEditarPerfil textarea{display:block;width:100%;padding:12px;margin-top:12px;background:#191919;color:white;border:1px solid #333;border-radius:8px}
-#formularioEditarPerfil button,#botonEditarPerfil,.boton-perfil{padding:10px 15px;margin-top:12px;border:none;border-radius:8px;background:#00e5ff;color:#000;cursor:pointer}
-#botonSeguir{min-width:130px;font-weight:bold}
-#botonSeguir.siguiendo{background:#292929;color:white;border:1px solid #555}
-.estadisticas-perfil{display:flex;gap:25px;margin:22px 0}
-.estadistica{background:none;border:none;color:white;text-align:center;cursor:pointer;font-size:14px}
-.estadistica strong{display:block;font-size:20px;margin-bottom:4px;color:#00e5ff}
-.logout-btn{width:100%;padding:14px;margin-top:35px;background:#191919;border:1px solid #ff4545;border-radius:8px;color:white;font-size:16px;cursor:pointer}
+.profile-panel{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:20;
+  background:#000;
+  padding:25px 20px 90px;
+  overflow-y:auto;
+}
+
+.profile-panel.visible{
+  display:block;
+}
+
+.profile-header{
+  position:sticky;
+  top:-25px;
+  z-index:30;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:#000;
+  padding:12px 0;
+  margin:-25px 0 20px;
+}
+
+.profile-header h2{
+  margin:0;
+}
+
+.profile-header-actions{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.menu-profile-btn,
+.close-profile{
+  background:none;
+  border:0;
+  color:white;
+  font-size:27px;
+  cursor:pointer;
+  padding:5px 10px;
+}
+
+.profile-avatar{
+  width:100px;
+  height:100px;
+  border-radius:50%;
+  background:#172b35;
+  border:2px solid #00e5ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:35px;
+  margin-bottom:15px;
+  overflow:hidden;
+}
+
+.profile-avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+
+#iconoFotoPerfil{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+#nombrePerfil{
+  overflow-wrap:anywhere;
+}
+
+#biografiaPerfil{
+  margin-top:10px;
+  overflow-wrap:anywhere;
+  color:#ddd;
+}
+
+.profile-email{
+  color:#aaa;
+  margin-top:10px;
+  overflow-wrap:anywhere;
+}
+
+#formularioEditarPerfil input,
+#formularioEditarPerfil textarea{
+  display:block;
+  width:100%;
+  padding:12px;
+  margin-top:12px;
+  background:#191919;
+  color:white;
+  border:1px solid #333;
+  border-radius:8px;
+}
+
+#formularioEditarPerfil button,
+#botonEditarPerfil,
+.boton-perfil{
+  padding:10px 15px;
+  margin-top:12px;
+  border:none;
+  border-radius:8px;
+  background:#00e5ff;
+  color:#000;
+  cursor:pointer;
+}
+
+#botonSeguir{
+  min-width:130px;
+  font-weight:bold;
+}
+
+#botonSeguir.siguiendo{
+  background:#292929;
+  color:white;
+  border:1px solid #555;
+}
+
+.estadisticas-perfil{
+  display:flex;
+  gap:25px;
+  margin:22px 0;
+}
+
+.estadistica{
+  background:none;
+  border:none;
+  color:white;
+  text-align:center;
+  cursor:pointer;
+  font-size:14px;
+}
+
+.estadistica strong{
+  display:block;
+  font-size:20px;
+  margin-bottom:4px;
+  color:#00e5ff;
+}
+
+.logout-btn{
+  width:100%;
+  padding:14px;
+  margin-top:35px;
+  background:#191919;
+  border:1px solid #ff4545;
+  border-radius:8px;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+
 
 /* SEGUIDORES */
 #panelRelaciones{display:none;position:fixed;inset:0;background:#080808;z-index:50;padding:22px;overflow-y:auto}
@@ -517,12 +659,116 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   </div>
 </section>
 
+
 <!-- PERFIL -->
 <section class="profile-panel" id="profilePanel">
+
   <div class="profile-header">
     <h2 id="tituloPerfil">Mi perfil</h2>
-    <button class="close-profile" onclick="cerrarPerfil()">×</button>
+
+    <div class="profile-header-actions">
+
+      <button
+        id="botonMenuPerfil"
+        class="menu-profile-btn"
+        onclick="abrirMenuPerfil()"
+        style="display:none"
+        aria-label="Configuración y actividad"
+      >☰</button>
+
+      <button
+        class="close-profile"
+        onclick="cerrarPerfil()"
+        aria-label="Cerrar perfil"
+      >×</button>
+
+    </div>
   </div>
+
+  <!-- MENÚ DE CONFIGURACIÓN Y ACTIVIDAD -->
+<div id="menuPerfilNexora" style="display:none;">
+  <h3>Configuración y actividad</h3>
+
+  <button onclick="abrirConfiguracionNexora('personalizacion')">
+    🎨 Personalización
+  </button>
+
+  <button onclick="abrirConfiguracionNexora('cuenta')">
+    👤 Tu cuenta
+  </button>
+
+  <button onclick="abrirConfiguracionNexora('actividad')">
+    🔖 Tu actividad
+  </button>
+
+  <button onclick="abrirConfiguracionNexora('preferencias')">
+    ⚙️ Preferencias
+  </button>
+
+  <button onclick="abrirConfiguracionNexora('seguridad')">
+    🛡️ Comunidad y seguridad
+  </button>
+
+  <button onclick="abrirConfiguracionNexora('informacion')">
+    ℹ️ Información
+  </button>
+</div>
+
+  <div class="profile-avatar">
+    <img id="fotoPerfil" src="" style="display:none">
+    <span id="iconoFotoPerfil">♙</span>
+  </div>
+
+  <button id="botonCambiarFoto" class="boton-perfil" onclick="document.getElementById('selectorFotoPerfil').click()">📷 Cambiar foto</button>
+  <input type="file" id="selectorFotoPerfil" accept="image/*" style="display:none">
+
+  <h2 id="nombreRealPerfil">Pedro Cruz Santiz</h2>
+  <p id="nombrePerfil">@usuario</p>
+  <p id="biografiaPerfil"></p>
+
+  <div class="estadisticas-perfil">
+    <button class="estadistica" onclick="mostrarRelaciones('seguidores')">
+      <strong id="totalSeguidores">0</strong>Seguidores
+    </button>
+    <button class="estadistica" onclick="mostrarRelaciones('seguidos')">
+      <strong id="totalSeguidos">0</strong>Siguiendo
+    </button>
+  </div>
+
+  <!-- GALERÍA DE VIDEOS DEL PERFIL -->
+  <div class="galeria-perfil">
+    <h3>🎬 Videos</h3>
+
+    <div id="videosPerfil" class="videos-perfil-grid">
+      <p class="mensaje-videos-perfil">Cargando videos...</p>
+    </div>
+  </div>
+
+  <!-- GALERÍA DE PUBLICACIONES GUARDADAS -->
+  <div class="galeria-perfil" id="galeriaGuardados" style="display:none;">
+    <h3>🔖 Guardados</h3>
+
+    <div id="guardadosPerfil" class="videos-perfil-grid">
+      <p class="mensaje-videos-perfil">Cargando guardados...</p>
+    </div>
+  </div>
+
+  <button id="botonSeguir" class="boton-perfil" style="display:none">Seguir</button>
+  <button id="botonEditarPerfil" class="boton-perfil">✏️ Editar perfil</button>
+
+  <div id="formularioEditarPerfil" style="display:none">
+    <input id="nuevoNombreReal" type="text" placeholder="Nombre" maxlength="40">
+    <input id="nuevoNombreUsuario" type="text" placeholder="Nombre de usuario" maxlength="20">
+    <textarea id="nuevaBiografia" placeholder="Escribe tu biografía" maxlength="150"></textarea>
+    <button id="guardarPerfil">Guardar cambios</button>
+    <button id="cancelarEdicion">Cancelar</button>
+  </div>
+
+  <p class="profile-email" id="correoUsuario">Cargando cuenta...</p>
+  <button class="logout-btn" id="logoutBtn">Cerrar sesión</button>
+
+</section>
+
 
   <div class="profile-avatar">
     <img id="fotoPerfil" src="" style="display:none">
@@ -2583,6 +2829,7 @@ window.abrirPerfil = async function() {
   document.getElementById("botonSeguir").style.display = "none";
   document.getElementById("botonEditarPerfil").style.display = "block";
   document.getElementById("botonCambiarFoto").style.display = "block";
+  document.getElementById("botonMenuPerfil").style.display = "block";
   document.getElementById("logoutBtn").style.display = "block";
   document.getElementById("correoUsuario").textContent =
     usuarioActual.email || "";
@@ -2613,6 +2860,7 @@ async function abrirPerfilUsuario(uid) {
   document.getElementById("botonSeguir").style.display = "block";
   document.getElementById("botonEditarPerfil").style.display = "none";
   document.getElementById("botonCambiarFoto").style.display = "none";
+  document.getElementById("botonMenuPerfil").style.display = "none";
   document.getElementById("logoutBtn").style.display = "none";
   document.getElementById("formularioEditarPerfil").style.display = "none";
 
@@ -2658,6 +2906,19 @@ async function abrirPerfilUsuario(uid) {
     alert("No se pudo abrir el perfil.");
   }
 }
+
+// =====================================
+// MENÚ DE CONFIGURACIÓN Y ACTIVIDAD
+// =====================================
+
+window.abrirMenuPerfil = function() {
+  const menu = document.getElementById("menuPerfilNexora");
+
+  if (!menu) return;
+
+  menu.style.display =
+    menu.style.display === "none" ? "block" : "none";
+};
 
 async function actualizarBotonSeguir(uid) {
   const boton = document.getElementById("botonSeguir");
