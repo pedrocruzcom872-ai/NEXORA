@@ -721,11 +721,21 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 
   <!-- MENÚ DE CONFIGURACIÓN Y ACTIVIDAD -->
 <div id="menuPerfilNexora" style="display:none;">
+
   <h3>Configuración y actividad</h3>
 
+  <!-- EDITAR PERFIL -->
   <button id="botonEditarPerfil" class="boton-perfil">
-  ✏️ Editar perfil
+    ✏️ Editar perfil
   </button>
+
+  <div id="formularioEditarPerfil" style="display:none">
+    <input id="nuevoNombreReal" type="text" placeholder="Nombre" maxlength="40">
+    <input id="nuevoNombreUsuario" type="text" placeholder="Nombre de usuario" maxlength="20">
+    <textarea id="nuevaBiografia" placeholder="Escribe tu biografía" maxlength="150"></textarea>
+    <button id="guardarPerfil">Guardar cambios</button>
+    <button id="cancelarEdicion">Cancelar</button>
+  </div>
 
   <button onclick="abrirConfiguracionNexora('personalizacion')">
     🎨 Personalización
@@ -750,6 +760,11 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   <button onclick="abrirConfiguracionNexora('informacion')">
     ℹ️ Información
   </button>
+
+  <button class="logout-btn" id="logoutBtn">
+    Cerrar sesión
+  </button>
+
 </div>
 
   <div class="profile-avatar">
