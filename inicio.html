@@ -805,6 +805,61 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 
   </div>
 
+  <!-- ===================================== -->
+<!-- PERSONALIZACIÓN DE NEXORA -->
+<!-- ===================================== -->
+
+<div id="pantallaPersonalizacionNexora"
+     style="display:none;">
+
+  <h3>🎨 Personalización</h3>
+
+  <p>Personaliza la apariencia de tu NEXORA.</p>
+
+  <!-- COLOR PRINCIPAL -->
+  <h4>Color principal de NEXORA</h4>
+
+  <input
+    type="color"
+    id="colorPrincipalNexora"
+    value="#00e5ff"
+  >
+
+  <!-- COLOR DE INICIO -->
+  <h4>Color de INICIO</h4>
+
+  <input
+    type="color"
+    id="colorInicioNexora"
+    value="#00e5ff"
+  >
+
+  <!-- APARIENCIA -->
+  <h4>Apariencia</h4>
+
+  <select id="aparienciaNexora">
+    <option value="oscuro">Oscuro</option>
+    <option value="claro">Claro</option>
+    <option value="automatico">Automático</option>
+  </select>
+
+  <!-- GUARDAR -->
+  <button id="guardarPersonalizacionNexora">
+    Guardar cambios
+  </button>
+
+  <!-- REINICIAR -->
+  <button id="reiniciarPersonalizacionNexora">
+    ↺ Reiniciar personalización
+  </button>
+
+  <!-- VOLVER -->
+  <button onclick="cerrarPersonalizacionNexora()">
+    ← Volver al menú
+  </button>
+
+</div>
+
   <!-- FOTO DE PERFIL -->
   <div class="profile-avatar">
     <img id="fotoPerfil" src="" style="display:none">
@@ -2974,13 +3029,31 @@ window.abrirMenuPerfil = function() {
 // ABRIR SECCIONES DE CONFIGURACIÓN
 // =====================================
 
-window.abrirConfiguracionNexora = function(seccion) {
+window.abrirConfiguracionNexora = async function(seccion) {
   const menu = document.getElementById("menuPerfilNexora");
 
   if (!menu) return;
 
+  // CERRAR EL MENÚ
   menu.style.display = "none";
 
+  // TU ACTIVIDAD: MOSTRAR GUARDADOS
+  if (seccion === "actividad") {
+
+    if (!usuarioActual) return;
+
+    const galeria = document.getElementById("galeriaGuardados");
+
+    if (!galeria) return;
+
+    galeria.style.display = "block";
+
+    await cargarGuardadosPerfil(usuarioActual.uid);
+
+    return;
+  }
+
+  // LAS DEMÁS SECCIONES SE CONECTARÁN DESPUÉS
   alert("Sección seleccionada: " + seccion);
 };
 
