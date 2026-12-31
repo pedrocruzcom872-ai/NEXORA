@@ -3012,11 +3012,13 @@ async function abrirPerfilUsuario(uid) {
   }
 }
 
+  
 // =====================================
 // MENÚ DE CONFIGURACIÓN Y ACTIVIDAD
 // =====================================
 
 window.abrirMenuPerfil = function() {
+
   const menu = document.getElementById("menuPerfilNexora");
 
   if (!menu) return;
@@ -3025,19 +3027,18 @@ window.abrirMenuPerfil = function() {
     menu.style.display === "none" ? "block" : "none";
 };
 
-  // =====================================
-// ABRIR SECCIONES DE CONFIGURACIÓN
+
+// =====================================
+// CONFIGURACIÓN Y PERSONALIZACIÓN NEXORA
 // =====================================
 
 window.abrirConfiguracionNexora = async function(seccion) {
+
   const menu = document.getElementById("menuPerfilNexora");
 
   if (!menu) return;
 
-  // CERRAR EL MENÚ
-  menu.style.display = "none";
-
-  // TU ACTIVIDAD: MOSTRAR GUARDADOS
+  // TU ACTIVIDAD - GUARDADOS
   if (seccion === "actividad") {
 
     if (!usuarioActual) return;
@@ -3046,6 +3047,7 @@ window.abrirConfiguracionNexora = async function(seccion) {
 
     if (!galeria) return;
 
+    menu.style.display = "block";
     galeria.style.display = "block";
 
     await cargarGuardadosPerfil(usuarioActual.uid);
@@ -3053,9 +3055,166 @@ window.abrirConfiguracionNexora = async function(seccion) {
     return;
   }
 
-  // LAS DEMÁS SECCIONES SE CONECTARÁN DESPUÉS
-  alert("Sección seleccionada: " + seccion);
+  menu.style.display = "none";
+
+  // PERSONALIZACIÓN
+  if (seccion === "personalizacion") {
+
+    if (!usuarioActual) return;
+
+    const pantalla = document.getElementById(
+      "pantallaPersonalizacionNexora"
+    );
+
+    if (!pantalla) return;
+
+    pantalla.style.display = "block";
+
+    try {
+
+      const referencia = doc(db, "usuarios", usuarioActual.uid);
+      const resultado = await getDoc(referencia);
+
+      const datos = resultado.exists()
+        ? resultado.data()
+        : {};
+
+      const preferencias = datos.personalizacion || {};
+
+      document.getElementById("colorPrincipalNexora").value =
+        
+        preferencias.colorPrincipal || "#00e5ff";
+
+      document.getElementById("colorInicioNexora").value =
+        preferencias.colorInicio || "#00e5ff";
+
+      document.getElementById("aparienciaNexora").value =
+        preferencias.apariencia || "oscuro";
+
+    } catch (error) {
+
+      console.error("Error cargando personalización:", error);
+      alert("No se pudo cargar tu personalización.");
+
+    }
+
+    return;
+  }
+
+  alert("Esta sección todavía está en construcción.");
 };
+
+
+// =====================================
+// VOLVER AL MENÚ
+// =====================================
+
+window.cerrarPersonalizacionNexora = function() {
+
+  document.getElementById(
+    "pantallaPersonalizacionNexora"
+  ).style.display = "none";
+
+  document.getElementById(
+    "menuPerfilNexora"
+  ).style.display = "block";
+};
+
+
+// =====================================
+// GUARDAR PERSONALIZACIÓN
+// =====================================
+
+document.getElementById(
+  "guardarPersonalizacionNexora"
+).onclick = async function() {
+
+  if (!usuarioActual) return;
+
+  const personalizacion = {
+
+    colorPrincipal: document.getElementById(
+      "colorPrincipalNexora"
+    ).value,
+
+    colorInicio: document.getElementById(
+      "colorInicioNexora"
+    ).value,
+
+    apariencia: document.getElementById(
+      "aparienciaNexora"
+    ).value
+
+  };
+
+  try {
+
+    await setDoc(
+      doc(db, "usuarios", usuarioActual.uid),
+      { personalizacion: personalizacion },
+      { merge: true }
+    );
+
+    alert("¡Tu personalización se guardó correctamente!");
+
+  } catch (error) {
+
+    console.error("Error guardando personalización:", error);
+    alert("No se pudo guardar la personalización.");
+
+  }
+};
+
+
+// =====================================
+// REINICIAR PERSONALIZACIÓN
+// =====================================
+
+document.getElementById(
+  "reiniciarPersonalizacionNexora"
+).onclick = async function() {
+
+  if (!usuarioActual) return;
+
+  const confirmar = confirm(
+    "¿Quieres recuperar la personalización original de NEXORA?"
+  );
+
+  if (!confirmar) return;
+
+  try {
+
+    await setDoc(
+      doc(db, "usuarios", usuarioActual.uid),
+      {
+        personalizacion: {
+          colorPrincipal: "#00e5ff",
+          colorInicio: "#00e5ff",
+          apariencia: "oscuro"
+        }
+      },
+      { merge: true }
+    );
+
+    document.getElementById("colorPrincipalNexora").value =
+      "#00e5ff";
+
+    document.getElementById("colorInicioNexora").value =
+      "#00e5ff";
+
+    document.getElementById("aparienciaNexora").value =
+      "oscuro";
+
+    alert("Personalización reiniciada.");
+
+  } catch (error) {
+
+    console.error("Error reiniciando personalización:", error);
+    alert("No se pudo reiniciar la personalización.");
+
+  }
+};
+
 
 async function actualizarBotonSeguir(uid) {
   const boton = document.getElementById("botonSeguir");
