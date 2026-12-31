@@ -694,6 +694,7 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
 </section>
 
 
+
 <!-- PERFIL -->
 <section class="profile-panel" id="profilePanel">
 
@@ -720,154 +721,153 @@ nav b{display:block;font-size:21px;margin-bottom:3px}
   </div>
 
   <!-- MENÚ DE CONFIGURACIÓN Y ACTIVIDAD -->
-<div id="menuPerfilNexora" style="display:none;">
+  <div id="menuPerfilNexora" style="display:none;">
 
-  <h3>Configuración y actividad</h3>
+    <h3>Configuración y actividad</h3>
 
-  <!-- EDITAR PERFIL -->
-  <button id="botonEditarPerfil" class="boton-perfil">
-    ✏️ Editar perfil
-  </button>
+    <!-- EDITAR PERFIL -->
+    <button id="botonEditarPerfil" class="boton-perfil">
+      ✏️ Editar perfil
+    </button>
 
-  <div id="formularioEditarPerfil" style="display:none">
-    <input id="nuevoNombreReal" type="text" placeholder="Nombre" maxlength="40">
-    <input id="nuevoNombreUsuario" type="text" placeholder="Nombre de usuario" maxlength="20">
-    <textarea id="nuevaBiografia" placeholder="Escribe tu biografía" maxlength="150"></textarea>
-    <button id="guardarPerfil">Guardar cambios</button>
-    <button id="cancelarEdicion">Cancelar</button>
+    <div id="formularioEditarPerfil" style="display:none">
+
+      <input id="nuevoNombreReal" type="text"
+        placeholder="Nombre" maxlength="40">
+
+      <input id="nuevoNombreUsuario" type="text"
+        placeholder="Nombre de usuario" maxlength="20">
+
+      <textarea id="nuevaBiografia"
+        placeholder="Escribe tu biografía" maxlength="150"></textarea>
+
+      <button id="guardarPerfil">Guardar cambios</button>
+      <button id="cancelarEdicion">Cancelar</button>
+
+    </div>
+
+    <!-- CAMBIAR FOTO -->
+    <button
+      id="botonCambiarFoto"
+      class="boton-perfil"
+      onclick="document.getElementById('selectorFotoPerfil').click()"
+    >📷 Cambiar foto</button>
+
+    <input
+      type="file"
+      id="selectorFotoPerfil"
+      accept="image/*"
+      style="display:none"
+    >
+
+    <!-- GUARDADOS -->
+    <div class="galeria-perfil" id="galeriaGuardados"
+      style="display:none;">
+
+      <h3>🔖 Guardados</h3>
+
+      <div id="guardadosPerfil" class="videos-perfil-grid">
+        <p class="mensaje-videos-perfil">
+          Cargando guardados...
+        </p>
+      </div>
+
+    </div>
+
+    <button onclick="abrirConfiguracionNexora('personalizacion')">
+      🎨 Personalización
+    </button>
+
+    <button onclick="abrirConfiguracionNexora('cuenta')">
+      👤 Tu cuenta
+    </button>
+
+    <button onclick="abrirConfiguracionNexora('actividad')">
+      🔖 Tu actividad
+    </button>
+
+    <button onclick="abrirConfiguracionNexora('preferencias')">
+      ⚙️ Preferencias
+    </button>
+
+    <button onclick="abrirConfiguracionNexora('seguridad')">
+      🛡️ Comunidad y seguridad
+    </button>
+
+    <button onclick="abrirConfiguracionNexora('informacion')">
+      ℹ️ Información
+    </button>
+
+    <!-- CERRAR SESIÓN -->
+    <button class="logout-btn" id="logoutBtn">
+      Cerrar sesión
+    </button>
+
   </div>
 
-  <button onclick="abrirConfiguracionNexora('personalizacion')">
-    🎨 Personalización
-  </button>
-
-  <button onclick="abrirConfiguracionNexora('cuenta')">
-    👤 Tu cuenta
-  </button>
-
-  <button onclick="abrirConfiguracionNexora('actividad')">
-    🔖 Tu actividad
-  </button>
-
-  <button onclick="abrirConfiguracionNexora('preferencias')">
-    ⚙️ Preferencias
-  </button>
-
-  <button onclick="abrirConfiguracionNexora('seguridad')">
-    🛡️ Comunidad y seguridad
-  </button>
-
-  <button onclick="abrirConfiguracionNexora('informacion')">
-    ℹ️ Información
-  </button>
-
-  <button class="logout-btn" id="logoutBtn">
-    Cerrar sesión
-  </button>
-
-</div>
-
+  <!-- FOTO DE PERFIL -->
   <div class="profile-avatar">
     <img id="fotoPerfil" src="" style="display:none">
     <span id="iconoFotoPerfil">♙</span>
   </div>
 
-  <button id="botonCambiarFoto" class="boton-perfil" onclick="document.getElementById('selectorFotoPerfil').click()">📷 Cambiar foto</button>
-  <input type="file" id="selectorFotoPerfil" accept="image/*" style="display:none">
-
+  <!-- INFORMACIÓN DEL PERFIL -->
   <h2 id="nombreRealPerfil">Pedro Cruz Santiz</h2>
+
   <p id="nombrePerfil">@usuario</p>
+
   <p id="biografiaPerfil"></p>
 
+  <!-- ESTADÍSTICAS -->
   <div class="estadisticas-perfil">
-    <button class="estadistica" onclick="mostrarRelaciones('seguidores')">
-      <strong id="totalSeguidores">0</strong>Seguidores
+
+    <button class="estadistica"
+      onclick="mostrarRelaciones('seguidores')">
+
+      <strong id="totalSeguidores">0</strong>
+      Seguidores
+
     </button>
-    <button class="estadistica" onclick="mostrarRelaciones('seguidos')">
-      <strong id="totalSeguidos">0</strong>Siguiendo
+
+    <button class="estadistica"
+      onclick="mostrarRelaciones('seguidos')">
+
+      <strong id="totalSeguidos">0</strong>
+      Siguiendo
+
     </button>
+
   </div>
 
   <!-- GALERÍA DE VIDEOS DEL PERFIL -->
   <div class="galeria-perfil">
+
     <h3>🎬 Videos</h3>
 
     <div id="videosPerfil" class="videos-perfil-grid">
-      <p class="mensaje-videos-perfil">Cargando videos...</p>
+
+      <p class="mensaje-videos-perfil">
+        Cargando videos...
+      </p>
+
     </div>
+
   </div>
 
-  <!-- GALERÍA DE PUBLICACIONES GUARDADAS -->
-  <div class="galeria-perfil" id="galeriaGuardados" style="display:none;">
-    <h3>🔖 Guardados</h3>
+  <!-- BOTÓN SEGUIR -->
+  <button
+    id="botonSeguir"
+    class="boton-perfil"
+    style="display:none"
+  >Seguir</button>
 
-    <div id="guardadosPerfil" class="videos-perfil-grid">
-      <p class="mensaje-videos-perfil">Cargando guardados...</p>
-    </div>
-  </div>
-
-  <button id="botonSeguir" class="boton-perfil" style="display:none">Seguir</button>
-  <button id="botonEditarPerfil" class="boton-perfil">✏️ Editar perfil</button>
-
-  <div id="formularioEditarPerfil" style="display:none">
-    <input id="nuevoNombreReal" type="text" placeholder="Nombre" maxlength="40">
-    <input id="nuevoNombreUsuario" type="text" placeholder="Nombre de usuario" maxlength="20">
-    <textarea id="nuevaBiografia" placeholder="Escribe tu biografía" maxlength="150"></textarea>
-    <button id="guardarPerfil">Guardar cambios</button>
-    <button id="cancelarEdicion">Cancelar</button>
-  </div>
-
-  <p class="profile-email" id="correoUsuario">Cargando cuenta...</p>
-  <button class="logout-btn" id="logoutBtn">Cerrar sesión</button>
+  <!-- CORREO -->
+  <p class="profile-email" id="correoUsuario">
+    Cargando cuenta...
+  </p>
 
 </section>
 
-
-  <div class="profile-avatar">
-    <img id="fotoPerfil" src="" style="display:none">
-    <span id="iconoFotoPerfil">♙</span>
-  </div>
-
-  <button id="botonCambiarFoto" class="boton-perfil" onclick="document.getElementById('selectorFotoPerfil').click()">📷 Cambiar foto</button>
-  <input type="file" id="selectorFotoPerfil" accept="image/*" style="display:none">
-
-  <h2 id="nombreRealPerfil">Pedro Cruz Santiz</h2>
-<p id="nombrePerfil">@usuario</p>
-<p id="biografiaPerfil"></p>
-
-  <div class="estadisticas-perfil">
-    <button class="estadistica" onclick="mostrarRelaciones('seguidores')">
-      <strong id="totalSeguidores">0</strong>Seguidores
-    </button>
-    <button class="estadistica" onclick="mostrarRelaciones('seguidos')">
-      <strong id="totalSeguidos">0</strong>Siguiendo
-    </button>
-  </div>
-
-
-  <!-- GALERÍA DE VIDEOS DEL PERFIL -->
-  <div class="galeria-perfil">
-    <h3>🎬 Videos</h3>
-
-    <div id="videosPerfil" class="videos-perfil-grid">
-      <p class="mensaje-videos-perfil">Cargando videos...</p>
-    </div>
-  </div>
-
-  <!-- GALERÍA DE PUBLICACIONES GUARDADAS -->
-<div class="galeria-perfil" id="galeriaGuardados" style="display: none;">
-  <h3>🔖 Guardados</h3>
-
-  <div id="guardadosPerfil" class="videos-perfil-grid">
-    <p class="mensaje-videos-perfil">Cargando guardados...</p>
-  </div>
-</div>
-
-    <button id="botonSeguir" class="boton-perfil" style="display:none">Seguir</button>
-
-  <p class="profile-email" id="correoUsuario">Cargando cuenta...</p>
-
-</section>
 
 <!-- LISTA DE SEGUIDORES -->
 <section id="panelRelaciones">
@@ -2853,6 +2853,7 @@ function escucharNotificaciones(uid) {
 // PERFIL Y SEGUIMIENTOS
 // =====================================
 
+
 window.abrirPerfil = async function() {
   detenerReproduccionFeed();
 
@@ -2865,13 +2866,22 @@ window.abrirPerfil = async function() {
   const panel = document.getElementById("profilePanel");
   panel.classList.add("visible");
 
+  // CERRAR EL MENÚ AL ENTRAR AL PERFIL
+  document.getElementById("menuPerfilNexora").style.display = "none";
 
+  // INFORMACIÓN DEL PERFIL
   document.getElementById("tituloPerfil").textContent = "Mi perfil";
   document.getElementById("botonSeguir").style.display = "none";
-  document.getElementById("botonEditarPerfil").style.display = "block";
-  document.getElementById("botonCambiarFoto").style.display = "block";
+
+    // MOSTRAR ACCESO AL MENÚ
   document.getElementById("botonMenuPerfil").style.display = "block";
-  document.getElementById("logoutBtn").style.display = "block";
+
+  // OCULTAR GUARDADOS AL ENTRAR AL PERFIL
+  document.getElementById("galeriaGuardados").style.display = "none";
+
+  // OCULTAR FORMULARIO DE EDICIÓN AL ENTRAR
+  document.getElementById("formularioEditarPerfil").style.display = "none";
+
   document.getElementById("correoUsuario").textContent =
     usuarioActual.email || "";
 
@@ -2879,10 +2889,9 @@ window.abrirPerfil = async function() {
   await cargarFotoPerfilNexora(usuarioActual);
   await cargarContadores(usuarioActual.uid);
   await cargarVideosPerfil(usuarioActual.uid);
-
-  document.getElementById("galeriaGuardados").style.display = "block";
-await cargarGuardadosPerfil(usuarioActual.uid);
+  await cargarGuardadosPerfil(usuarioActual.uid);
 };
+
 
 async function abrirPerfilUsuario(uid) {
   if (!uid || !usuarioActual) return;
